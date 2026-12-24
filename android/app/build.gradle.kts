@@ -50,6 +50,8 @@ android {
         unitTests.all {
             it.systemProperty("outDir", layout.buildDirectory.dir("screens").get().asFile.absolutePath)
             System.getenv("DR_INTEROP")?.let { v -> it.systemProperty("interop", v) }
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+            it.systemProperty("robolectric.dependency.repo.id", "central-copy")
             // a folder with the android-all-instrumented jar, for machines without Maven access
             System.getenv("ROBOLECTRIC_JARS")?.let { v -> it.systemProperty("robolectric.offline", "true"); it.systemProperty("robolectric.dependency.dir", v) }
             it.maxHeapSize = "2g"
