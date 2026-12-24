@@ -24,7 +24,8 @@ Namespace DeskReach
         Public Property SignalServer As String = DefaultServer
         ''' <summary>Others can reach this PC while the app is open.</summary>
         Public Property AllowIncoming As Boolean = True
-        Public Property CloseToTray As Boolean = True
+        ''' <summary>Off unless chosen. (The older "CloseToTray" in saved settings was on for everyone, so it is not read.)</summary>
+        Public Property KeepNextToClock As Boolean = False
         Public Property CheckUpdates As Boolean = True
         Public Property SyncClipboard As Boolean = True
         ''' <summary>Moving parts of the other PC's screen come as H.264.</summary>

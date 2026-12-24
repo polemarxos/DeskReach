@@ -16,6 +16,11 @@ Namespace DeskReach
         Inherits Form
 
         Public ReadOnly Property TargetId As String
+        Public ReadOnly Property IsConnected As Boolean
+            Get
+                Return _session IsNot Nothing
+            End Get
+        End Property
         Private ReadOnly _me As Identity
         Private ReadOnly _bar As New FlowLayoutPanel() With {.Dock = DockStyle.Top, .AutoSize = True, .AutoSizeMode = AutoSizeMode.GrowAndShrink, .WrapContents = True, .BackColor = Theme.Surface, .Padding = New Padding(8, 6, 8, 6)}
         Private ReadOnly _scroll As New Panel() With {.Dock = DockStyle.Fill, .BackColor = Color.Black}
@@ -267,7 +272,17 @@ Namespace DeskReach
             _files = New FileAgent(False, Sub(m) v.Peer.SendJson(m), Function(d) v.Peer.SendFileAsync(d))
             _audio = New AudioHub(Sub(d) v.Peer.Send(Kind.Voice, d), Sub(d)
                                                                      End Sub)
-            If (v.Permissions And Permission.Clipboard) <> 0 Then _clip = New ClipboardSync(Sub(m) v.Peer.SendJson(m)) With {.Enabled = AppSettings.Current.SyncClipboard}
+            Dim clipFiles As ClipFiles = Nothing
+            If (v.Permissions And Permission.Clipboard) <> 0 Then
+                Const both As Permission = Permission.Clipboard Or Permission.Files
+                If (v.Permissions And both) = both AndAlso Not v.IsPhone Then clipFiles = New ClipFiles(Sub(m) v.Peer.SendJson(m), Function(d) v.Peer.SendFileAsync(d))
+                Dim clip As New ClipboardSync(Sub(m) v.Peer.SendJson(m), clipFiles) With {.Enabled = AppSettings.Current.SyncClipboard}
+                _clip = clip
+                If clipFiles IsNot Nothing Then
+                    AddHandler clipFiles.Offered, Sub(o) SafeBeginInvoke(Me, Sub() If _clip Is clip Then clip.Receive(o))
+                    AddHandler clipFiles.Problem, Sub(t) SafeBeginInvoke(Me, Sub() If _clip Is clip Then Hint(t, 8))
+                End If
+            End If
             Dim files As FileAgent = _files, audio As AudioHub = _audio
             AddHandler v.ScreenUpdated, Sub(u)
                                             Canvas.Mark(u)
@@ -277,7 +292,7 @@ Namespace DeskReach
             AddHandler v.CompanionMessage,
                 Sub(k, d)
                     If k = Kind.File Then
-                        files.OnData(d)
+                        If clipFiles Is Nothing OrElse Not clipFiles.OnData(d) Then files.OnData(d)
                     ElseIf k = Kind.Voice Then
                         audio.PlayVoice(d)
                     ElseIf k = Kind.Sound Then
@@ -287,7 +302,7 @@ Namespace DeskReach
                         Select Case Json.Str(m, "t")
                             Case "chat" : SafeBeginInvoke(Me, Sub() GotChat(Json.Str(m, "text")))
                             Case "clip" : SafeBeginInvoke(Me, Sub() _clip?.Receive(m))
-                            Case Else : files.OnJson(m)
+                            Case Else : If clipFiles Is Nothing OrElse Not clipFiles.OnJson(m) Then files.OnJson(m)
                         End Select
                     End If
                 End Sub

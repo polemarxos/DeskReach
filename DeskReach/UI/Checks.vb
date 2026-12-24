@@ -189,6 +189,7 @@ Namespace DeskReach
                 PumpUntil(Function() box.Text = "AbΩ", "a letter as text, as phones send it")
                 ' H.264: a large moving picture, then still again
                 CheckVideo(f, v, folder, scr)
+                CheckPaste(engine, v, folder)
                 ' speed: something that moves all the time
                 Dim start As Integer = frames, t0 As Long = Environment.TickCount64
                 For i As Integer = 0 To 60
@@ -213,6 +214,74 @@ Namespace DeskReach
                     u.LoadIdentity()
                 End If
             End Using
+        End Sub
+
+        ''' <summary>Files copied here arrive as an offer over the line, go on the clipboard, and another program (the Windows shell) pastes them.</summary>
+        Private Sub CheckPaste(engine As HostEngine, v As ViewerSession, folder As String)
+            Dim from As String = Path.Combine(folder, "copied"), into As String = Path.Combine(folder, "pasted")
+            Directory.CreateDirectory(Path.Combine(from, "Φάκελος", "άδειος")) : Directory.CreateDirectory(into)
+            Dim big(40 * 1024 * 1024 + 4) As Byte
+            Random.Shared.NextBytes(big)
+            File.WriteAllBytes(Path.Combine(from, "big.bin"), big)
+            File.WriteAllText(Path.Combine(from, "Φάκελος", "α.txt"), "καλημέρα")
+            File.WriteAllText(Path.Combine(from, "Φάκελος", "empty.txt"), "")
+            Dim old As New DateTime(2020, 5, 17, 10, 20, 30, DateTimeKind.Utc)
+            File.SetLastWriteTimeUtc(Path.Combine(from, "big.bin"), old)
+            Dim read As Func(Of Byte(), JsonObject) = Function(d) CType(JsonNode.Parse(System.Text.Encoding.UTF8.GetString(d)), JsonObject)
+            Dim offers As Integer = 0, bytes As Long = 0
+            Dim there As New ClipFiles(Sub(m)
+                                           Dim unused As Task = engine.FromCompanionAsync(Kind.Json, System.Text.Encoding.UTF8.GetBytes(m.ToJsonString()))
+                                       End Sub, Function(d) engine.FromCompanionAsync(Kind.File, d))
+            Dim shelf As New ClipFilesOle(there)
+            AddHandler there.Offered, Sub(o)
+                                          Interlocked.Increment(offers)
+                                          shelf.Show(o)
+                                      End Sub
+            AddHandler engine.CompanionMessage, Sub(k, d)
+                                                    If k = Kind.File Then
+                                                        Interlocked.Add(bytes, d.Length)
+                                                        there.OnData(d)
+                                                    ElseIf k = Kind.Json Then
+                                                        there.OnJson(read(d))
+                                                    End If
+                                                End Sub
+            Dim here As New ClipFiles(Sub(m) v.Peer.SendJson(m), Function(d) v.Peer.SendFileAsync(d))
+            AddHandler v.CompanionMessage, Sub(k, d) If k = Kind.Json Then here.OnJson(read(d))
+            Using sync As New ClipboardSync(Sub(m) v.Peer.SendJson(m), here)
+                Clipboard.SetFileDropList(New System.Collections.Specialized.StringCollection() From {Path.Combine(from, "big.bin"), Path.Combine(from, "Φάκελος")})
+                PumpUntil(Function() Clipboard.ContainsData("FileGroupDescriptorW"), "copied files are offered on the other PC's clipboard")
+                Pump(1000)
+                If offers <> 1 Then Throw New Exception("The copy went round: " & offers & " offers")
+                If bytes <> 0 Then Throw New Exception("Contents were sent before a paste")
+                Dim t0 As Long = Environment.TickCount64
+                Dim si As New ProcessStartInfo("powershell.exe") With {.UseShellExecute = False, .CreateNoWindow = True}
+                For Each a As String In {"-NoProfile", "-STA", "-Command", "(New-Object -ComObject Shell.Application).NameSpace('" & into & "').Self.InvokeVerb('Paste'); Start-Sleep 40"}
+                    si.ArgumentList.Add(a)
+                Next
+                Using p As Process = Process.Start(si)
+                    Dim same As Func(Of String, Boolean) = Function(name)
+                                                              Try
+                                                                  Return File.Exists(Path.Combine(into, name)) AndAlso File.ReadAllBytes(Path.Combine(from, name)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(into, name)))
+                                                              Catch ex As IOException
+                                                                  Return False
+                                                              End Try
+                                                          End Function
+                    Try
+                        PumpUntil(Function() same("big.bin"), "a big file is pasted by Windows", 40)
+                        Log.Write("Pasted after " & (Environment.TickCount64 - t0) & " ms")
+                        PumpUntil(Function() same("Φάκελος\α.txt") AndAlso same("Φάκελος\empty.txt") AndAlso Directory.Exists(Path.Combine(into, "Φάκελος", "άδειος")), "a folder is pasted with everything in it")
+                    Finally
+                        For Each e As String In Directory.GetFileSystemEntries(into, "*", SearchOption.AllDirectories)
+                            Log.Write("  pasted: " & Path.GetRelativePath(into, e))
+                        Next
+                        If Not p.HasExited Then p.Kill()
+                    End Try
+                End Using
+                If Math.Abs((File.GetLastWriteTimeUtc(Path.Combine(into, "big.bin")) - old).TotalSeconds) > 2 Then Log.Write("NOTE: the date of the pasted file is " & File.GetLastWriteTimeUtc(Path.Combine(into, "big.bin")))
+            End Using
+            there.Dispose() : shelf.Dispose()
+            PumpUntil(Function() Not Clipboard.ContainsData("FileGroupDescriptorW"), "the files leave the clipboard at the end")
+            Directory.Delete(from, True) : Directory.Delete(into, True)
         End Sub
 
         ''' <summary>The whole window moves for a few seconds; what arrives must be H.264, quick, and exact again at the end.</summary>

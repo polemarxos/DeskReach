@@ -28,6 +28,7 @@ Namespace DeskReach
         Private _cts As CancellationTokenSource
         Private _files As FileAgent
         Private _clip As ClipboardSync
+        Private _clipFiles As ClipFiles
         Private _audio As AudioHub
         Private _was As Boolean
 
@@ -117,12 +118,22 @@ Namespace DeskReach
             _files = New FileAgent(True, AddressOf SendJson, AddressOf SendData)
             AddHandler _files.FileDone, Sub(p, a) Ui(Sub() RaiseEvent FileDone(p, a))
             _audio = New AudioHub(Sub(d) Send(Kind.Voice, d), Sub(d) Send(Kind.Sound, d))
-            If (s.Permissions And Permission.Clipboard) <> 0 Then _clip = New ClipboardSync(AddressOf SendJson)
+            If (s.Permissions And Permission.Clipboard) <> 0 Then
+                Const both As Permission = Permission.Clipboard Or Permission.Files
+                If (s.Permissions And both) = both Then _clipFiles = New ClipFiles(AddressOf SendJson, AddressOf SendData)
+                Dim clip As New ClipboardSync(AddressOf SendJson, _clipFiles)
+                _clip = clip
+                If _clipFiles IsNot Nothing Then
+                    AddHandler _clipFiles.Offered, Sub(o) Ui(Sub() clip.Receive(o))
+                    AddHandler _clipFiles.Problem, Sub(t) Log.Write("Copied files not offered: " & t)
+                End If
+            End If
         End Sub
 
         Private Sub EndSession()
             _files?.Dispose() : _files = Nothing
             _clip?.Dispose() : _clip = Nothing
+            _clipFiles = Nothing
             _audio?.Dispose() : _audio = Nothing
         End Sub
 
@@ -165,7 +176,7 @@ Namespace DeskReach
         Private Sub OnMessage(kind As Byte, data As Byte())
             Select Case kind
                 Case DeskReach.Kind.File
-                    _files?.OnData(data)
+                    If _clipFiles Is Nothing OrElse Not _clipFiles.OnData(data) Then _files?.OnData(data)
                 Case DeskReach.Kind.Voice
                     _audio?.PlayVoice(data)
                 Case DeskReach.Kind.Local
@@ -185,7 +196,7 @@ Namespace DeskReach
                             Ui(Sub() _audio?.SetSendSound(v))
                         Case "mic"
                         Case Else
-                            _files?.OnJson(m)
+                            If _clipFiles Is Nothing OrElse Not _clipFiles.OnJson(m) Then _files?.OnJson(m)
                     End Select
             End Select
         End Sub

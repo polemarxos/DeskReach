@@ -382,7 +382,7 @@ Namespace DeskReach
 
         ' ---------- updates ----------
 
-        ''' <summary>At the start and every six hours, because DeskReach stays open next to the clock.</summary>
+        ''' <summary>At the start and every six hours, because DeskReach can stay open for days.</summary>
         Private Async Sub CheckUpdate()
             If _updateInfo IsNot Nothing Then Return
             Try
@@ -459,7 +459,7 @@ Namespace DeskReach
         End Sub
 
         Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
-            If Not _demo AndAlso Not _quitting AndAlso e.CloseReason = CloseReason.UserClosing AndAlso AppSettings.Current.CloseToTray Then
+            If Not _demo AndAlso Not _quitting AndAlso e.CloseReason = CloseReason.UserClosing AndAlso AppSettings.Current.KeepNextToClock Then
                 e.Cancel = True
                 Hide()
                 If Not _toldTray Then
@@ -467,6 +467,12 @@ Namespace DeskReach
                     _tray.ShowBalloonTip(4000, "DeskReach", L("Still open next to the clock, so people can reach this PC.", "Μένει ανοιχτό δίπλα στο ρολόι, για να σε βρίσκουν."), ToolTipIcon.None)
                 End If
                 Return
+            End If
+            If Not _demo AndAlso Not _quitting AndAlso e.CloseReason = CloseReason.UserClosing AndAlso (Viewers.Exists(Function(x) x.IsConnected) OrElse _host.State.Connected) Then
+                If MessageBox.Show(Me, L("Closing DeskReach also ends the connection. Close it?", "Αν κλείσεις το DeskReach τελειώνει και η σύνδεση. Να κλείσει;"), "DeskReach", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
+                    e.Cancel = True
+                    Return
+                End If
             End If
             MyBase.OnFormClosing(e)
         End Sub

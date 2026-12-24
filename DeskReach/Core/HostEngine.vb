@@ -440,6 +440,7 @@ Namespace DeskReach
         ' ---------- companion ----------
 
         Private Shared ReadOnly FileMessages As New HashSet(Of String) From {"ls", "lsr", "mk", "put", "pok", "get", "gok", "fack", "fend", "fdone", "ferr", "fcancel"}
+        Private Shared ReadOnly ClipFileMessages As New HashSet(Of String) From {"cfiles", "cread", "cok", "cack", "cerr", "cstop"}
 
         ''' <summary>Which permission a companion message needs; Nothing = not a companion message.</summary>
         Friend Shared Function Needs(kind As Byte, data As Byte()) As Permission?
@@ -457,6 +458,7 @@ Namespace DeskReach
                     If t = "clip" Then Return Permission.Clipboard
                     If t = "snd" Then Return Permission.Sound
                     If FileMessages.Contains(t) Then Return Permission.Files
+                    If ClipFileMessages.Contains(t) Then Return Permission.Files Or Permission.Clipboard
             End Select
             Return Nothing
         End Function

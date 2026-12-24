@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+- Copy and paste files and folders between two Windows PCs, both ways: Ctrl+C on one, Ctrl+V on the other, right where you want them
+- Nothing is sent until you paste, and Windows shows its usual progress window
+- Works when both "Copy files" and the shared clipboard are allowed, and both PCs have 1.3.0 or newer
+- Closing the window now closes DeskReach. To keep it next to the clock, so people can reach this PC, turn that on in Settings (it is off for everyone after this update)
+- Asks before closing if someone is connected
+
 ## 1.2.2
 - When one side ends the connection, the other side is told at once who ended it, and the connection closes there too
 - The helped device shows that the other person disconnected and that nobody can see it now

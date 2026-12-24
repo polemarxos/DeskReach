@@ -5,12 +5,13 @@ Imports System.IO
 Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Text.Json.Nodes
+Imports System.Threading.Tasks
 Imports System.Windows.Forms
 
 Namespace DeskReach
 
     ''' <summary>
-    ''' Keeps the clipboard of both PCs the same (text and pictures) while they are connected. Only new copies are sent,
+    ''' Keeps the clipboard of both PCs the same (text, pictures and, between Windows PCs, files) while they are connected. Only new copies are sent,
     ''' never what was there before, and nothing that a password manager marks as private.
     ''' </summary>
     Public Class ClipboardSync
@@ -21,11 +22,15 @@ Namespace DeskReach
         Private Const MaxText As Integer = 1000000
         Private ReadOnly _send As Action(Of JsonObject)
         Private _last As String = ""
+        Private ReadOnly _files As ClipFiles
+        Private _shelf As ClipFilesOle
         Public Property Enabled As Boolean = True
 
-        ''' <summary>On the window thread.</summary>
-        Public Sub New(send As Action(Of JsonObject))
+        ''' <summary>On the window thread. Without files (Nothing) only text and pictures are shared.</summary>
+        Public Sub New(send As Action(Of JsonObject), Optional files As ClipFiles = Nothing)
             _send = send
+            _files = files
+            If files IsNot Nothing Then _shelf = New ClipFilesOle(files)
             CreateHandle(New CreateParams() With {.Parent = New IntPtr(-3)})
             Win32.AddClipboardFormatListener(Handle)
         End Sub
@@ -59,6 +64,12 @@ Namespace DeskReach
                         h = HashOf(ms.ToArray())
                         o("png") = Convert.ToBase64String(ms.ToArray())
                     End Using
+                ElseIf _files IsNot Nothing AndAlso d.GetDataPresent(DataFormats.FileDrop) Then
+                    Dim list As String() = TryCast(d.GetData(DataFormats.FileDrop), String())
+                    If list Is Nothing OrElse list.Length = 0 Then Return
+                    _last = ""
+                    Dim unused As Task = _files.OfferAsync(list)
+                    Return
                 Else
                     Return
                 End If
@@ -93,7 +104,16 @@ Namespace DeskReach
             End Try
         End Sub
 
+        ''' <summary>Files copied on the other PC (any thread): a paste here fetches them.</summary>
+        Public Sub Receive(offer As ClipOffer)
+            If Not Enabled Then Return
+            _last = ""
+            _shelf?.Show(offer)
+        End Sub
+
         Public Sub Dispose() Implements IDisposable.Dispose
+            _files?.Dispose()                                       ' first, so a paste under way lets go
+            _shelf?.Dispose()
             Win32.RemoveClipboardFormatListener(Handle)
             DestroyHandle()
         End Sub

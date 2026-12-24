@@ -108,7 +108,7 @@ Namespace DeskReach
                                                             End Function
             Dim incoming As CheckBox = box(L("Others can connect to this PC (when I allow it)", "Άλλοι μπορούν να συνδεθούν εδώ (με την άδειά μου)"), s.AllowIncoming OrElse usesService)
             incoming.Enabled = Not usesService
-            Dim tray As CheckBox = box(L("Closing the window keeps DeskReach next to the clock", "Το κλείσιμο το αφήνει δίπλα στο ρολόι"), s.CloseToTray)
+            Dim tray As CheckBox = box(L("Closing the window keeps DeskReach next to the clock", "Το κλείσιμο το αφήνει δίπλα στο ρολόι"), s.KeepNextToClock)
             Dim auto As CheckBox = box(L("Start with Windows", "Εκκίνηση μαζί με τα Windows"), StartsWithWindows())
             Dim clip As CheckBox = box(L("Same clipboard on both sides while I help", "Κοινό πρόχειρο όσο βοηθάω"), s.SyncClipboard)
             Dim upd As CheckBox = box(L("Look for new versions", "Έλεγχος για νέες εκδόσεις"), s.CheckUpdates)
@@ -168,7 +168,7 @@ Namespace DeskReach
                                      LanguageChanged = chosen <> s.Language
                                      s.Language = chosen
                                      If incoming.Enabled Then s.AllowIncoming = incoming.Checked
-                                     s.CloseToTray = tray.Checked
+                                     s.KeepNextToClock = tray.Checked
                                      s.SyncClipboard = clip.Checked
                                      s.CheckUpdates = upd.Checked
                                      SetStartsWithWindows(auto.Checked)
