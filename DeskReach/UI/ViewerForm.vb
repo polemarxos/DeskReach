@@ -53,7 +53,7 @@ Namespace DeskReach
             AutoScaleMode = AutoScaleMode.Dpi
             AutoScaleDimensions = New SizeF(96.0F, 96.0F)
             StartPosition = FormStartPosition.CenterScreen
-            ClientSize = New Size(1180, 740)
+            ClientSize = New Size(1250, 750)
             MinimumSize = New Size(640, 420)
             KeyPreview = False
 
