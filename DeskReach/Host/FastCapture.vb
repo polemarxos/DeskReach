@@ -35,6 +35,7 @@ Namespace DeskReach
         ''' <summary>Throws when this screen can't be read this way.</summary>
         Public Sub New(s As ScreenInfo)
             _w = s.W : _h = s.H
+            Dim doing As String = ""
             Try
                 Using factory As IDXGIFactory1 = DXGI.CreateDXGIFactory1(Of IDXGIFactory1)()
                     Dim a As UInteger = 0
@@ -53,7 +54,9 @@ Namespace DeskReach
                                     Dim r = d.DesktopCoordinates
                                     If r.Left <> s.X OrElse r.Top <> s.Y OrElse r.Right - r.Left <> s.W OrElse r.Bottom - r.Top <> s.H Then Continue While
                                     If CInt(d.Rotation) > 1 Then Throw New NotSupportedException("The screen is turned")
-                                    D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport, Nothing, _device, _context).CheckError()
+                                    doing = "device on " & adapter.Description1.Description
+                                    D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport, {FeatureLevel.Level_11_0, FeatureLevel.Level_10_1, FeatureLevel.Level_10_0}, _device, _context).CheckError()
+                                    doing = "duplication on " & adapter.Description1.Description
                                     Using o1 As IDXGIOutput1 = o.QueryInterface(Of IDXGIOutput1)()
                                         _dup = o1.DuplicateOutput(_device)
                                     End Using
@@ -63,6 +66,9 @@ Namespace DeskReach
                     End While
                 End Using
                 If _dup Is Nothing Then Throw New NotSupportedException("The screen was not found on a graphics card")
+            Catch ex As SharpGenException
+                Dispose()
+                Throw New NotSupportedException("No " & doing & " (0x" & ex.HResult.ToString("X8") & ")", ex)
             Catch
                 Dispose()
                 Throw
