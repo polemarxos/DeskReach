@@ -18,6 +18,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -147,14 +149,17 @@ class MainActivity : ComponentActivity() {
             }
             else -> HomeScreen(HomeState(address, HostState.on, HostState.online, HostState.touch, HostState.peerName, HostState.permissions, HostState.micOn, HostState.unread, devices), home)
         }
-        if (touchHelp) AlertDialog({ touchHelp = false }, title = { Text(L("Touch control", "Χειρισμός αφής")) }, text = {
-            Column {
-                Text(L("Android calls this an accessibility service. In the next screen open \"DeskReach touch control\" (it may be under Installed or Downloaded apps) and turn it on.", "Το Android το λέει υπηρεσία προσβασιμότητας. Στην επόμενη οθόνη άνοιξε το «Χειρισμός αφής DeskReach» (ίσως στις Εγκατεστημένες ή Ληφθείσες εφαρμογές) και ενεργοποίησέ το."))
-                Text(L("If Android says the setting is restricted: open App info, press the three dots at the top, choose \"Allow restricted settings\", and try again.", "Αν το Android πει ότι η ρύθμιση είναι περιορισμένη: άνοιξε τις Πληροφορίες εφαρμογής, πάτησε τις τρεις τελείες πάνω, διάλεξε «Να επιτρέπονται οι περιορισμένες ρυθμίσεις» και δοκίμασε ξανά."), Modifier.padding(top = 10.dp), color = C.Muted)
-                Text(L("It works only for a person you have allowed, while they are connected.", "Λειτουργεί μόνο για άτομο που έχεις αποδεχτεί, όσο είναι συνδεδεμένο."), Modifier.padding(top = 10.dp), color = C.Muted)
+        if (touchHelp) AlertDialog({ touchHelp = false }, title = { Text(L("Accessibility permission", "Άδεια προσβασιμότητας")) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(L("Lets the person you have allowed tap and type here, only while they are connected.", "Επιτρέπει σε όποιον έχεις αποδεχτεί να πατά και να γράφει εδώ, μόνο όσο είναι συνδεδεμένος."), color = C.Muted)
+                Text(L("1. Open Accessibility, then Downloaded apps (or Installed apps), DeskReach, and turn it on.", "1. Άνοιξε την Προσβασιμότητα, μετά Ληφθείσες (ή Εγκατεστημένες) εφαρμογές, DeskReach, και ενεργοποίησέ το."), Modifier.padding(top = 14.dp))
+                Big(L("Open Accessibility", "Άνοιγμα Προσβασιμότητας"), { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, Modifier.fillMaxWidth().padding(top = 8.dp))
+                Text(L("2. Is it grey, or does Android refuse? Try once, then open App info, press the three dots at the top right and choose \"Allow restricted settings\". Then do step 1 again.", "2. Είναι γκρι ή το Android αρνείται; Δοκίμασε μία φορά, μετά άνοιξε τις Πληροφορίες εφαρμογής, πάτησε τις τρεις τελείες πάνω δεξιά και διάλεξε «Να επιτρέπονται οι περιορισμένες ρυθμίσεις». Μετά κάνε ξανά το βήμα 1."), Modifier.padding(top = 16.dp))
+                Quiet(L("Open App info", "Πληροφορίες εφαρμογής"), { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }, Modifier.fillMaxWidth().padding(top = 8.dp))
+                Text(L("If someone is already connected, they must connect again to get control.", "Αν κάποιος είναι ήδη συνδεδεμένος, πρέπει να συνδεθεί ξανά για να αποκτήσει χειρισμό."), Modifier.padding(top = 14.dp), color = C.Muted, style = MaterialTheme.typography.bodySmall)
             }
-        }, confirmButton = { TextButton({ touchHelp = false; startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text(L("Open", "Άνοιγμα")) } },
-            dismissButton = { TextButton({ touchHelp = false; startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }) { Text(L("App info", "Πληροφορίες")) } })
+        }, confirmButton = { TextButton({ touchHelp = false }) { Text(L("Close", "Κλείσιμο")) } })
+        if (HostState.touch) touchHelp = false
         update?.let { r ->
             AlertDialog({ if (updateText == null) update = null }, title = { Text("DeskReach ${r.version}") }, text = { Text(updateText ?: L("A new version is ready.", "Υπάρχει νέα έκδοση.")) },
                 confirmButton = { TextButton({ installUpdate(r) }, enabled = updateText == null) { Text(L("Update", "Ενημέρωση")) } }, dismissButton = { if (updateText == null) TextButton({ update = null }) { Text(L("Later", "Αργότερα")) } })

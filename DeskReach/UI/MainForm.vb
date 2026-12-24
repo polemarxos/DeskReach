@@ -283,7 +283,7 @@ Namespace DeskReach
             Dim id As String = DeskId.Normalize(text)
             If Not DeskId.IsValid(id) Then
                 _note.ForeColor = Theme.Amber
-                _note.Text = L("An address has 9 letters and numbers, like K7P-Q2X-MDA.", "Η διεύθυνση έχει 9 γράμματα και αριθμούς, όπως K7P-Q2X-MDA.")
+                _note.Text = L("An address has 8 digits, like 1234 5678.", "Η διεύθυνση έχει 8 ψηφία, όπως 1234 5678.")
                 Return
             End If
             If id = _host.State.Id Then

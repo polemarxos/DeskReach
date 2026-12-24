@@ -24,6 +24,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,6 +56,16 @@ interface HomeActions {
     fun remove(d: SavedDevice) {}
 }
 
+/** Shows 12345678 as 1234 5678. */
+private val Grouped = VisualTransformation { t ->
+    val s = t.text
+    if (s.length <= 4) TransformedText(t, OffsetMapping.Identity)
+    else TransformedText(AnnotatedString(s.substring(0, 4) + " " + s.substring(4)), object : OffsetMapping {
+        override fun originalToTransformed(offset: Int) = if (offset <= 4) offset else offset + 1
+        override fun transformedToOriginal(offset: Int) = if (offset <= 4) offset else offset - 1
+    })
+}
+
 @Composable
 fun HomeScreen(s: HomeState, a: HomeActions) {
     var target by remember { mutableStateOf("") }
@@ -58,7 +73,7 @@ fun HomeScreen(s: HomeState, a: HomeActions) {
     var edit by remember { mutableStateOf<SavedDevice?>(null) }
     fun go(id: String) {
         val n = DeskId.normalize(id)
-        note = if (!DeskId.isValid(n)) L("An address has 9 letters and numbers, like K7P-Q2X-MDA.", "Η διεύθυνση έχει 9 γράμματα και αριθμούς, όπως K7P-Q2X-MDA.")
+        note = if (!DeskId.isValid(n)) L("An address has 8 digits, like 1234 5678.", "Η διεύθυνση έχει 8 ψηφία, όπως 1234 5678.")
             else if (n == s.address) L("This is the address of this phone.", "Αυτή είναι η διεύθυνση αυτού του κινητού.") else ""
         if (note == "") a.connect(n)
     }
@@ -72,9 +87,9 @@ fun HomeScreen(s: HomeState, a: HomeActions) {
             Panel {
                 Text(L("Help another device", "Βοήθησε άλλη συσκευή"), style = MaterialTheme.typography.titleLarge)
                 Text(L("Address of the PC or phone", "Διεύθυνση του PC ή του κινητού"), Modifier.padding(top = 2.dp, bottom = 10.dp), color = C.Muted)
-                OutlinedTextField(target, { target = it.uppercase().take(14); note = "" }, Modifier.fillMaxWidth(), placeholder = { Text("K7P-Q2X-MDA", fontFamily = FontFamily.Monospace) }, singleLine = true,
+                OutlinedTextField(target, { target = it.filter { c -> c in '0'..'9' }.take(8); note = "" }, Modifier.fillMaxWidth(), placeholder = { Text("1234 5678", fontFamily = FontFamily.Monospace) }, singleLine = true,
                     textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 20.sp, fontWeight = FontWeight.Bold), shape = RoundedCornerShape(12.dp), colors = fieldColors(),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { go(target) }))
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go), visualTransformation = Grouped, keyboardActions = KeyboardActions(onGo = { go(target) }))
                 if (note != "") Text(note, Modifier.padding(top = 6.dp), color = C.Amber, style = MaterialTheme.typography.bodySmall)
                 Big(L("Connect", "Σύνδεση"), { go(target) }, Modifier.fillMaxWidth().padding(top = 10.dp), icon = Icons.Default.Link)
                 for (d in s.devices) Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(C.Surface2).clickable { go(d.id) }.padding(start = 14.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,7 +118,7 @@ fun HomeScreen(s: HomeState, a: HomeActions) {
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = C.Border)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(L("Touch control", "Χειρισμός αφής"), fontWeight = FontWeight.SemiBold)
+                        Text(L("Accessibility permission", "Άδεια προσβασιμότητας"), fontWeight = FontWeight.SemiBold)
                         Text(if (s.touch) L("On: the helper can tap and type here", "Ενεργός: ο βοηθός πατά και γράφει εδώ") else L("Off: the helper can only see this phone", "Ανενεργός: ο βοηθός μόνο βλέπει"), color = C.Muted, style = MaterialTheme.typography.bodySmall)
                     }
                     TextButton({ a.touchSettings() }) { Text(if (s.touch) L("Turn off", "Κλείσιμο") else L("Turn on", "Άνοιγμα")) }

@@ -80,7 +80,7 @@ Namespace Interop
             VideoCodecs.NewDecoder = Function() New RawCodec(480, 800)
             Dim peer = Await Connector.ConnectAsync(id, identity_, "Windows", url, Nothing, CancellationToken.None)
             Dim v = Await ViewerSession.SignInAsync(peer, Function(pw, last, wait) Task.FromResult(New Credential()), Nothing, CancellationToken.None)
-            Say("IN " & identity_.Id & " phone=" & v.IsPhone & " perm=" & CInt(v.Permissions) & " via " & peer.Via)
+            Say("IN " & identity_.Id.Replace(" ", "") & " phone=" & v.IsPhone & " perm=" & CInt(v.Permissions) & " via " & peer.Via)
             Dim files As New FileAgent(False, Sub(m) v.Peer.SendJson(m), Function(d) v.Peer.SendFileAsync(d))
             Dim pictures As Integer = 0
             AddHandler v.ScreenUpdated, Sub(u) Interlocked.Increment(pictures)

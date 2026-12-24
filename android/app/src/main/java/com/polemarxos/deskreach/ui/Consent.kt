@@ -28,8 +28,8 @@ fun ConsentScreen(name: String, id: String, touch: Boolean, onTouchSettings: () 
             Note(L("Allow only someone you know and asked for help. Banks, Microsoft and shops never ask for this. If a stranger called you, refuse.",
                 "Δέξου μόνο κάποιον που ξέρεις και του ζήτησες βοήθεια. Τράπεζες, Microsoft και καταστήματα δεν το ζητούν ποτέ. Αν σε κάλεσε άγνωστος, αρνήσου."))
             Spacer(Modifier.height(10.dp))
-            Toggle(L("Tap and type on this phone", "Να πατά και να γράφει εδώ"), if (touch) null else L("Needs Touch control, which is off", "Θέλει τον Χειρισμό αφής, που είναι ανενεργός"), control && touch, touch) { control = it }
-            if (!touch) TextButton(onTouchSettings) { Text(L("Turn on Touch control", "Άνοιγμα Χειρισμού αφής")) }
+            Toggle(L("Tap and type on this phone", "Να πατά και να γράφει εδώ"), if (touch) null else L("Needs the Accessibility permission, which is off", "Θέλει την Άδεια προσβασιμότητας, που είναι κλειστή"), control && touch, touch) { control = it }
+            if (!touch) TextButton(onTouchSettings) { Text(L("Open Accessibility settings", "Ρυθμίσεις προσβασιμότητας")) }
             Toggle(L("Copy files", "Αντιγραφή αρχείων"), null, files) { files = it }
             Toggle(L("Share the clipboard", "Κοινό πρόχειρο"), null, clip) { clip = it }
             Text(L("Android asks once more about sharing the screen: choose the whole screen. Close what the other person shouldn't see.", "Το Android θα ρωτήσει ξανά για την κοινή χρήση οθόνης: διάλεξε ολόκληρη την οθόνη. Κλείσε ό,τι δεν πρέπει να δει ο άλλος."), Modifier.padding(vertical = 12.dp), color = C.Muted, style = MaterialTheme.typography.bodyMedium)

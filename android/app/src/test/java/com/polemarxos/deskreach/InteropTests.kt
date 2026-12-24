@@ -200,7 +200,7 @@ class InteropTests {
         until("online") { online }
         val pc = partner("view", url, e.id, udp = udp)
         val (pcId, isPhone, perm, _, via) = pc.expect("IN ").split(" ", limit = 5)
-        assertEquals(listOf("Windows $pcId"), asked)
+        assertEquals(listOf("Windows " + DeskId.normalize(pcId)), asked)
         assertEquals("phone=True", isPhone)
         assertEquals("perm=3", perm)
         assertTrue(via, via.contains("UDP") == udp)

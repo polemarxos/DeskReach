@@ -16,9 +16,10 @@ class CoreTests {
     @Test fun `addresses are cleaned and checked`() {
         val id = Identity.create().id
         assertTrue(DeskId.isValid(id))
-        assertEquals(id, DeskId.normalize(" " + id.lowercase().replace("-", " ")))
-        assertFalse(DeskId.isValid("K7P-Q2X"))
+        assertEquals(id, DeskId.normalize(" " + id.replace(" ", "-")))
+        assertFalse(DeskId.isValid("1234 567"))
         assertFalse(DeskId.isValid(""))
+        assertFalse(DeskId.isValid("123456789"))
     }
 
     @Test fun `a kept identity keeps its address`() {

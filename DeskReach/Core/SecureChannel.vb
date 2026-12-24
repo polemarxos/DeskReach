@@ -105,6 +105,7 @@ Namespace DeskReach
                 Throw New AuthenticationException("The other PC could not prove who it is.")
             End If
             peer.PeerId = DeskId.FromPublicKey(pub)
+            peer.PeerKey = DeskId.KeyPrint(pub)
             If expectedId IsNot Nothing AndAlso peer.PeerId <> DeskId.Normalize(expectedId) Then
                 Throw New AuthenticationException("A different PC answered for this address, so the connection was stopped.")
             End If
@@ -160,6 +161,7 @@ Namespace DeskReach
 
         ''' <summary>The other PC's address, proven in the handshake.</summary>
         Public Property PeerId As String = ""
+        Public Property PeerKey As String = ""
         ''' <summary>The name the other side gave itself (not proven).</summary>
         Public Property PeerName As String = ""
         Public Property Via As String = ""

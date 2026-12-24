@@ -1,4 +1,4 @@
 <resources>
-    <string name="touch_service">DeskReach touch control</string>
+    <string name="touch_service">DeskReach</string>
     <string name="touch_service_text">Lets a person you accepted in DeskReach tap, swipe and type on this phone, only while they are connected. DeskReach reads nothing from the screen with it, except the text field being typed in on older Android versions.</string>
 </resources>

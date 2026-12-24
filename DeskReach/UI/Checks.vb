@@ -399,8 +399,8 @@ Namespace DeskReach
             AppPaths.OverrideFolder = Path.Combine(folder, "data")
             Dim s As AppSettings = AppSettings.Current
             s.Name = "Nikos"
-            s.Recent.Add(New SavedPc With {.Id = "K7P-Q2X-MDA", .Label = "Maria (laptop)", .LastUsed = New DateTime(2026, 12, 23, 18, 40, 0)})
-            s.Recent.Add(New SavedPc With {.Id = "R4T-9WC-3HN", .Label = "Office PC", .LastUsed = New DateTime(2026, 12, 21, 9, 5, 0)})
+            s.Recent.Add(New SavedPc With {.Id = "4820 7316", .Label = "Maria (laptop)", .LastUsed = New DateTime(2026, 12, 23, 18, 40, 0)})
+            s.Recent.Add(New SavedPc With {.Id = "5167 2094", .Label = "Office PC", .LastUsed = New DateTime(2026, 12, 21, 9, 5, 0)})
             For Each lang_ As String In {"en", "el"}
                 Lang.Use(lang_)
                 Dim d As String = Path.Combine(folder, lang_)
@@ -417,7 +417,7 @@ Namespace DeskReach
                 Using f As New MainForm(host, demo:=True)
                     Save(f, d, "02-main-connected")
                 End Using
-                Using f As New ConsentForm("Maria Papadopoulou", "K7P-Q2X-MDA", True)
+                Using f As New ConsentForm("Maria Papadopoulou", "4820 7316", True)
                     Save(f, d, "03-allow")
                 End Using
                 Using f As New BannerForm("Maria", True)
@@ -441,7 +441,7 @@ Namespace DeskReach
                                                 End Sub, Function(b) engine.FromCompanionAsync(Kind.File, b))
                     AddHandler engine.CompanionMessage, Sub(k, b) If k = Kind.Json Then serve.OnJson(CType(JsonNode.Parse(System.Text.Encoding.UTF8.GetString(b)), JsonObject))
                     Dim v As ViewerSession = Pair(engine, host.Me_, New Credential())
-                    Using f As New ViewerForm("K7P-Q2X-MDA", host.Me_) With {.Demo = True}
+                    Using f As New ViewerForm("4820 7316", host.Me_) With {.Demo = True}
                         f.StartPosition = FormStartPosition.Manual
                         f.Location = New Point(0, 0)
                         f.Show()
@@ -468,7 +468,7 @@ Namespace DeskReach
                 Dim phone As New DrawnScreen(True)
                 Using engine As New HostEngine(store.LoadIdentity(), store, "Galaxy S25", phone, New YesPrompt(), New NoActions()) With {.CompanionPresent = True, .Platform = "android"}
                     Dim v As ViewerSession = Pair(engine, host.Me_, New Credential())
-                    Using f As New ViewerForm("H3R-T9C-VAB", host.Me_) With {.Demo = True}
+                    Using f As New ViewerForm("7391 0452", host.Me_) With {.Demo = True}
                         f.StartPosition = FormStartPosition.Manual
                         f.Location = New Point(0, 0)
                         f.Show()

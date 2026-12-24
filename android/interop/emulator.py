@@ -138,7 +138,7 @@ def follow():
 
 
 threading.Thread(target=follow, daemon=True).start()
-r = subprocess.run(["adb", "shell", "am", "instrument", "-w", "-e", "ntfy", server, "-e", "pc", pc, f"{PKG}.test/androidx.test.runner.AndroidJUnitRunner"], capture_output=True, text=True, timeout=900)
+r = subprocess.run(["adb", "shell", "am", "instrument", "-w", "-e", "ntfy", server, "-e", "pc", pc.replace(" ", ""), f"{PKG}.test/androidx.test.runner.AndroidJUnitRunner"], capture_output=True, text=True, timeout=900)
 time.sleep(2)
 print(r.stdout[-9000:])
 open(os.path.join(out, "logcat.txt"), "wb").write(sh("logcat", "-d", "-t", "4000"))
@@ -156,7 +156,7 @@ if len(sys.argv) > 5:
     shot("release")
     sh("shell", "uiautomator", "dump", "/sdcard/d.xml")
     ui = sh("shell", "cat", "/sdcard/d.xml").decode(errors="replace")
-    if not re.search(r"[A-Z0-9]{3}-[A-Z0-9]{3}-[A-Z0-9]{3}", ui.replace("K7P-Q2X-MDA", "")):
+    if not re.search(r"\d{4} \d{4}", ui.replace("1234 5678", "")):
         bad.append("the release build doesn't show its address")
         print(sh("logcat", "-d", "-s", "AndroidRuntime:E").decode(errors="replace")[-3000:])
 for b in bad:

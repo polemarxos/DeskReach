@@ -10,6 +10,8 @@ Namespace DeskReach
         ''' <summary>The user's own name for it.</summary>
         Public Property Label As String = ""
         Public Property LastUsed As DateTime
+        ''' <summary>The device's key from the first connection (see DeskId.KeyPrint).</summary>
+        Public Property Key As String = ""
     End Class
 
     ''' <summary>Settings of the app (never passwords or keys; those are in access.json).</summary>
@@ -46,6 +48,7 @@ Namespace DeskReach
                 If File.Exists(FilePath()) Then
                     Dim s As AppSettings = JsonSerializer.Deserialize(Of AppSettings)(File.ReadAllText(FilePath()))
                     If s.Recent Is Nothing Then s.Recent = New List(Of SavedPc)
+                    s.Recent.RemoveAll(Function(x) x Is Nothing OrElse Not DeskId.IsValid(x.Id))       ' addresses of the first test versions
                     s.SignalServer = If(Signaling.NormalizeServer(s.SignalServer), DefaultServer)
                     Return s
                 End If
@@ -63,7 +66,7 @@ Namespace DeskReach
             End Try
         End Sub
 
-        Public Sub Remember(id As String, name As String)
+        Public Sub Remember(id As String, name As String, Optional key As String = "")
             Dim p As SavedPc = Recent.Find(Function(x) x.Id = id)
             If p Is Nothing Then
                 p = New SavedPc With {.Id = id, .Label = name}
@@ -72,6 +75,7 @@ Namespace DeskReach
                 p.Label = name
             End If
             p.LastUsed = DateTime.Now
+            If p.Key = "" Then p.Key = key
             Recent.Sort(Function(a, b) b.LastUsed.CompareTo(a.LastUsed))
             If Recent.Count > 30 Then Recent.RemoveRange(30, Recent.Count - 30)
             Save()

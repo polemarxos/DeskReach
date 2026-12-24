@@ -129,6 +129,9 @@ class DeviceTests {
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val field = find(By.clazz("android.widget.EditText"), "address field")
         shot("home")
+        find(By.text("Turn on"), "Turn on (Accessibility)").click()
+        shot("accessibility")
+        find(By.text("Close"), "Close").click()
         field.text = pc
         find(By.text("Connect"), "Connect").click()
         find(By.text("How do you want to connect?"), "password question", 40000)
@@ -198,10 +201,10 @@ class DeviceTests {
         tell("DO tap|${at(field.visibleCenter)}")
         until("the tap") { dev.findObject(By.clazz("android.widget.EditText"))?.isFocused == true }
         Thread.sleep(1500)
-        tell("DO type|K7PX")
-        until("the typing") { dev.findObject(By.clazz("android.widget.EditText"))?.text == "K7PX" }
+        tell("DO type|1234")
+        until("the typing") { dev.findObject(By.clazz("android.widget.EditText"))?.text == "1234" }
         tell("DO key|8")
-        until("Backspace") { dev.findObject(By.clazz("android.widget.EditText"))?.text == "K7P" }
+        until("Backspace") { dev.findObject(By.clazz("android.widget.EditText"))?.text == "123" }
         shot("typed")
 
         ctx.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

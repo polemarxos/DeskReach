@@ -188,6 +188,11 @@ Namespace DeskReach
                     Dim s As AppSettings = AppSettings.Current
                     Dim show As Action(Of String) = Sub(p) SafeBeginInvoke(Me, Sub() If Not coming AndAlso Not ct.IsCancellationRequested Then Message(StepText(p)))
                     Dim peer As PeerConnection = Await Task.Run(Function() Connector.ConnectAsync(TargetId, _me, s.Name, s.SignalServer, show, ct))
+                    Dim known As SavedPc = s.Recent.Find(Function(x) x.Id = TargetId)
+                    If known IsNot Nothing AndAlso known.Key <> "" AndAlso known.Key <> peer.PeerKey Then
+                        peer.Close("another key")
+                        Throw New ConnectException("identity", "The key of this address has changed.")
+                    End If
                     Dim v As ViewerSession = Await ViewerSession.SignInAsync(peer, Function(pw, last, wait) Choose(coming, pw, last, wait), show, ct, AppSettings.Current.UseH264)
                     If ct.IsCancellationRequested Then
                         v.Leave()
@@ -250,7 +255,7 @@ Namespace DeskReach
             _session = v
             _ticket = v.Ticket
             _name = v.Peer.PeerName
-            If Not Demo Then AppSettings.Current.Remember(TargetId, _name)
+            If Not Demo Then AppSettings.Current.Remember(TargetId, _name, v.Peer.PeerKey)
             Dim saved As SavedPc = AppSettings.Current.Recent.Find(Function(x) x.Id = TargetId)
             Text = If(saved Is Nothing OrElse saved.Label = "", _name, saved.Label) & " - DeskReach"
             Canvas.CanControl = (v.Permissions And Permission.Control) <> 0

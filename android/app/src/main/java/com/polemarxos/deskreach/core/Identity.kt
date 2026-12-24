@@ -12,40 +12,32 @@ import java.security.spec.ECGenParameterSpec
 import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Addresses such as "K7P-Q2X-MDA", the same as on Windows: made from the device's own public key with a slow hash, so
+ * Addresses such as "1234 5678", the same as on Windows: made from the device's own public key with a slow hash, so
  * whoever connects can check that the answer really comes from that device.
  */
 object DeskId {
-    const val ALPHABET = "2346789ACDEFGHJKMNPQRTUVWXYZ"
     private const val ITERATIONS = 100_000
     private val signalCache = ConcurrentHashMap<String, Pair<String, ByteArray>>()
     private val idCache = ConcurrentHashMap<String, String>()
 
     fun fromPublicKey(spki: ByteArray): String = idCache.getOrPut(Base64.getEncoder().encodeToString(spki)) {
-        var n = BigInteger(1, Crypto.pbkdf2(spki, "deskreach-id-v1".toByteArray(), ITERATIONS, 32))
-        val base = BigInteger.valueOf(ALPHABET.length.toLong())
-        val sb = StringBuilder()
-        repeat(9) {
-            val r = n.divideAndRemainder(base)
-            n = r[0]
-            sb.append(ALPHABET[r[1].toInt()])
-        }
-        normalize(sb.toString())
+        val n = BigInteger(1, Crypto.pbkdf2(spki, "deskreach-id-v2".toByteArray(), ITERATIONS, 32))
+        normalize((10_000_000 + n.mod(BigInteger.valueOf(90_000_000)).toInt()).toString())
     }
 
+    /** Only the digits, then "1234 5678" when there are 8. */
     fun normalize(text: String?): String {
-        val s = (text ?: "").uppercase(Locale.ROOT).filterNot { it.isWhitespace() || it == '-' }
-        return if (s.length == 9) s.substring(0, 3) + "-" + s.substring(3, 6) + "-" + s.substring(6) else s
+        val s = (text ?: "").filter { it in '0'..'9' }
+        return if (s.length == 8) s.substring(0, 4) + " " + s.substring(4) else s
     }
 
-    fun isValid(text: String?): Boolean {
-        val n = normalize(text).replace("-", "")
-        return n.length == 9 && n.all { it in ALPHABET }
-    }
+    fun isValid(text: String?): Boolean = normalize(text).let { it.length == 9 && it[4] == ' ' }
+
+    /** Remembered after the first connection: 8 digits are few enough that someone could look for another key with the same address. */
+    fun keyPrint(spki: ByteArray): String = Crypto.hex(java.security.MessageDigest.getInstance("SHA-256").digest(spki)).uppercase(java.util.Locale.ROOT)
 
     /** Topic and key for the meeting point messages of a device. */
     fun signalKeys(id: String): Pair<String, ByteArray> = signalCache.getOrPut(normalize(id)) {

@@ -3,13 +3,15 @@ package com.polemarxos.deskreach
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
@@ -32,27 +34,32 @@ import java.io.File
 class Shots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val devices = listOf(SavedDevice("K7P-Q2X-MDA", "Μαμά, laptop", 1), SavedDevice("H3R-T9C-VAB", "Office PC", 2))
-    private fun home(on: Boolean, peer: String?) = HomeState("W4N-8TK-R2E", on, on, peer != null, peer, 7, false, if (peer != null) 2 else 0, devices)
-    private val folder = RemoteFolder("C:\\Users\\Maria\\Documents", "C:\\Users\\Maria", listOf(
-        RemoteItem("Photos 2026", "a", true, 0, 1_780_000_000_000), RemoteItem("Τιμολόγια", "b", true, 0, 1_770_000_000_000), RemoteItem("budget.xlsx", "c", false, 48_213, 1_781_000_000_000),
-        RemoteItem("A very long file name that somebody forgot to shorten before saving it.pdf", "d", false, 12_482_133, 1_765_000_000_000)))
+    private val mom get() = L("Mom, laptop", "Μαμά, laptop")
+    private val nikos get() = L("Nikos", "Νίκος")
+    private val devices get() = listOf(SavedDevice("4820 7316", mom, 1), SavedDevice("7391 0452", L("Office PC", "PC γραφείου"), 2))
+    private fun home(on: Boolean, peer: String?) = HomeState("6052 9183", on, on, peer != null, peer, 7, false, if (peer != null) 2 else 0, devices)
+    private val folder get() = RemoteFolder("C:\\Users\\Maria\\Documents", "C:\\Users\\Maria", listOf(
+        RemoteItem(L("Photos 2026", "Φωτογραφίες 2026"), "a", true, 0, 1_780_000_000_000), RemoteItem(L("Invoices", "Τιμολόγια"), "b", true, 0, 1_770_000_000_000), RemoteItem("budget.xlsx", "c", false, 48_213, 1_781_000_000_000),
+        RemoteItem(L("Electricity bill, November and December 2026 (copy).pdf", "Λογαριασμός ρεύματος, Νοέμβριος και Δεκέμβριος 2026.pdf"), "d", false, 12_482_133, 1_765_000_000_000)))
 
-    @Composable private fun Desk() = Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).background(Brush.linearGradient(listOf(Color(0xFF1E40AF), Color(0xFF0EA5E9), Color(0xFF134E4A)))))
+    @Composable private fun Desk() {
+        val b = remember { android.graphics.BitmapFactory.decodeStream(javaClass.getResourceAsStream("/desk.png")) }
+        Image(b.asImageBitmap(), null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+    }
 
-    private fun bar(phone: Boolean) = BarState("Μαμά, laptop", "24 ms  UDP  H.264 GPU", phone, true, true, true, true, true, false, 1, !phone)
+    private fun bar(phone: Boolean) = BarState(mom, "24 ms  UDP  H.264 GPU", phone, true, true, true, true, true, false, 1, !phone)
 
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
         "home" to { HomeScreen(home(true, null), object : HomeActions {}) },
-        "home-connected" to { HomeScreen(home(true, "Νίκος"), object : HomeActions {}) },
-        "consent" to { ConsentScreen("Νίκος", "K7P-Q2X-MDA", true, {}, {}) {} },
-        "consent-no-touch" to { ConsentScreen("Νίκος", "K7P-Q2X-MDA", false, {}, {}) {} },
+        "home-connected" to { HomeScreen(home(true, nikos), object : HomeActions {}) },
+        "consent" to { ConsentScreen(nikos, "4820 7316", true, {}, {}) {} },
+        "consent-no-touch" to { ConsentScreen(nikos, "4820 7316", false, {}, {}) {} },
         "viewer" to { Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.align(Alignment.Center)) { Desk() }; ViewerBar(bar(false), {}, {}, {}, {}, {}, {}, {}, {}); Box(Modifier.align(Alignment.BottomCenter)) { KeyRow(setOf(0x11), {}) {} } } },
-        "files" to { FilesScreen("Μαμά, laptop", folder, "", "x", "2/5  budget.xlsx", 0.4f, false, {}, {}, {}, {}) {} },
-        "settings" to { SettingsScreen(SettingsState("Νίκος", "", "https://ntfy.sh", true, true, true, false, "1.2.0"), object : SettingsActions {}) },
+        "files" to { FilesScreen(mom, folder, "", "x", "2/5  budget.xlsx", 0.4f, false, {}, {}, {}, {}) {} },
+        "settings" to { SettingsScreen(SettingsState(nikos, "", "https://ntfy.sh", true, true, true, false, "1.2.0"), object : SettingsActions {}) },
         "message" to { MessageScreen(L("Looking for the other device...", "Αναζήτηση της άλλης συσκευής..."), true, false, {}) {} },
         "failed" to { MessageScreen(explain("offline", ""), false, true, {}) {} },
-        "chat" to { Column(Modifier.fillMaxSize().background(C.Bg)) { TopBar("Νίκος", {}); ChatPane(listOf(ChatLine("Νίκος", "Γεια! Βλέπω την οθόνη σου.", false), ChatLine("Εσύ", "Ωραία, άνοιξε τις ρυθμίσεις", true)), {}, Modifier.weight(1f)) } },
+        "chat" to { Column(Modifier.fillMaxSize().background(C.Bg)) { TopBar(nikos, {}); ChatPane(listOf(ChatLine(nikos, L("Hi! I can see your screen.", "Γεια! Βλέπω την οθόνη σου."), false), ChatLine(L("You", "Εσύ"), L("Great, open the settings please", "Ωραία, άνοιξε τις ρυθμίσεις"), true)), {}, Modifier.weight(1f)) } },
     )
 
     @Test fun shots() {

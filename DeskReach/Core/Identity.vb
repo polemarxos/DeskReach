@@ -7,48 +7,42 @@ Imports System.Text
 Namespace DeskReach
 
     ''' <summary>
-    ''' PC addresses such as "K7P-Q2X-MDA". An address is made from the PC's own public key (slow hash, 9 letters), so
+    ''' PC addresses such as "1234 5678". An address is made from the PC's own public key (slow hash, 8 digits), so
     ''' whoever connects can check that the answer really comes from that PC: nobody else has a key that gives the address.
     ''' </summary>
     Public Module DeskId
 
-        ' no 0/O, 1/I/L, 5/S, 8/B: easy to read out loud and type
-        Public Const Alphabet As String = "2346789ACDEFGHJKMNPQRTUVWXYZ"
         Private Const Iterations As Integer = 100000
         Private ReadOnly KeyCache As New ConcurrentDictionary(Of String, (Topic As String, Key As Byte()))
 
         Public Function FromPublicKey(spki As Byte()) As String
-            Dim h As Byte() = Rfc2898DeriveBytes.Pbkdf2(spki, Encoding.UTF8.GetBytes("deskreach-id-v1"), Iterations, HashAlgorithmName.SHA256, 32)
+            Dim h As Byte() = Rfc2898DeriveBytes.Pbkdf2(spki, Encoding.UTF8.GetBytes("deskreach-id-v2"), Iterations, HashAlgorithmName.SHA256, 32)
             Dim n As New BigInteger(h, isUnsigned:=True, isBigEndian:=True)
-            Dim sb As New StringBuilder()
-            For i As Integer = 0 To 8
-                Dim r As BigInteger = Nothing
-                n = BigInteger.DivRem(n, Alphabet.Length, r)
-                sb.Append(Alphabet(CInt(r)))
-            Next
-            Return Normalize(sb.ToString())
+            Return Normalize((10000000 + CInt(n Mod 90000000)).ToString(Globalization.CultureInfo.InvariantCulture))
         End Function
 
-        ''' <summary>Upper-case, spaces and dashes removed, then "XXX-XXX-XXX" when it has 9 letters.</summary>
+        ''' <summary>Only the digits, then "1234 5678" when there are 8.</summary>
         Public Function Normalize(text As String) As String
             If text Is Nothing Then Return ""
             Dim sb As New StringBuilder()
-            For Each ch As Char In text.ToUpperInvariant()
-                If Char.IsWhiteSpace(ch) OrElse ch = "-"c Then Continue For
-                sb.Append(ch)
+            For Each ch As Char In text
+                If ch >= "0"c AndAlso ch <= "9"c Then sb.Append(ch)
             Next
             Dim s As String = sb.ToString()
-            If s.Length = 9 Then s = s.Substring(0, 3) & "-" & s.Substring(3, 3) & "-" & s.Substring(6)
-            Return s
+            Return If(s.Length = 8, s.Substring(0, 4) & " " & s.Substring(4), s)
         End Function
 
         Public Function IsValid(text As String) As Boolean
-            Dim n As String = Normalize(text).Replace("-", "")
-            If n.Length <> 9 Then Return False
-            For Each ch As Char In n
-                If Alphabet.IndexOf(ch) < 0 Then Return False
-            Next
-            Return True
+            Dim n As String = Normalize(text)
+            Return n.Length = 9 AndAlso n(4) = " "c
+        End Function
+
+        ''' <summary>
+        ''' Short form of a key, remembered after the first connection: 8 digits are few enough that someone could look for
+        ''' another key with the same address.
+        ''' </summary>
+        Public Function KeyPrint(spki As Byte()) As String
+            Return Convert.ToHexString(SHA256.HashData(spki))
         End Function
 
         ''' <summary>Topic and encryption key for the meeting-point messages of a PC. Slow on purpose: the service can't guess the address.</summary>

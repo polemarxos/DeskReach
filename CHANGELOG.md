@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.2.0
+- Addresses are now 8 digits, like 1234 5678 (older test versions can't connect to this one)
+- The key of each device is remembered after the first connection, so nobody else can answer for its number
 - DeskReach for Android: help a PC or another phone from your phone, or let someone help you on your phone
 - On Android: touchpad or direct touch, zoom, keyboard with Ctrl, Alt, Win and F keys, files both ways, the PC's sound, chat, voice and shared clipboard
 - Control an Android phone from Windows: mouse as finger, typing in any language, Back, Home and Recent apps buttons, Ctrl+V types the PC's clipboard

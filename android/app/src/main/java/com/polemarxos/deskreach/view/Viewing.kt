@@ -84,6 +84,8 @@ object Viewing {
                 val fail: ConnectException = try {
                     val show = { p: String -> ui.post { if (!gone() && !coming) message = stepText(p) }; Unit }
                     val peer = Connector.connect(targetId, Prefs.identity, Prefs.name, Prefs.server, show, gone)
+                    val known = Prefs.devices.find { it.id == targetId }?.key ?: ""
+                    if (known != "" && known != peer.peerKey) { peer.close("another key"); throw ConnectException("identity", "The key of this address has changed.") }
                     val s = BitmapSink()
                     val v = ViewerSession.signIn(peer, s, Prefs.useH264, show) { pw, last, wait -> choose(coming, pw, last, wait, gone) }
                     ui.post { if (gone()) v.leave() else connected(v, s, my) }
@@ -123,7 +125,7 @@ object Viewing {
         session = v
         companion = v.companion
         working = false
-        Prefs.remember(targetId, v.peer.peerName)
+        Prefs.remember(targetId, v.peer.peerName, v.peer.peerKey)
         title = Prefs.devices.find { it.id == targetId }?.label ?: v.peer.peerName
         val f = FileAgent(false, Storage.folder, { v.peer.sendJson(it) }, { v.peer.sendFile(it) })
         val a = AudioHub { v.peer.send(Kind.VOICE, it) }

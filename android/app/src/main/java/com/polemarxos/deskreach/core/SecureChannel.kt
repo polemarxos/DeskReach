@@ -128,6 +128,7 @@ object SecureChannel {
         if (!Identity.verify(pub, signedText(role, transcript), Base64.getDecoder().decode(Json.str(o, "sig"))))
             throw IdentityException("The other device could not prove who it is.")
         peer.peerId = DeskId.fromPublicKey(pub)
+        peer.peerKey = DeskId.keyPrint(pub)
         if (expectedId != null && peer.peerId != DeskId.normalize(expectedId))
             throw IdentityException("A different device answered for this address, so the connection was stopped.")
         peer.peerName = cleanName(Json.str(o, "name"))
@@ -171,6 +172,7 @@ class PeerConnection internal constructor(private val link: Link, sendKey: ByteA
     @Volatile var listener: Listener? = null
     /** The other device's address, proven in the handshake. */
     @Volatile var peerId = ""
+    var peerKey = ""
     /** The name the other side gave itself (not proven). */
     @Volatile var peerName = ""
     val via: String get() = link.description

@@ -22,12 +22,12 @@ Public Class IdentityTests
     Public Sub AddressComesFromTheKeyAndSurvivesSaving()
         Dim a = Identity.Create()
         Assert.True(DeskId.IsValid(a.Id))
-        Assert.Matches("^...-...-...$", a.Id)
+        Assert.Matches("^[1-9][0-9]{3} [0-9]{4}$", a.Id)
         Assert.Equal(a.Id, Identity.Import(a.Export()).Id)
         Assert.NotEqual(a.Id, Identity.Create().Id)
-        Assert.Equal(a.Id, DeskId.Normalize(" " & a.Id.ToLowerInvariant().Replace("-", " ")))
-        Assert.False(DeskId.IsValid("ABC-DEF-GH"))
-        Assert.False(DeskId.IsValid("ABC-DEF-GH1"))
+        Assert.Equal(a.Id, DeskId.Normalize(" " & a.Id.Replace(" ", "-")))
+        Assert.False(DeskId.IsValid("1234 567"))
+        Assert.False(DeskId.IsValid("1234 567 89"))
     End Sub
 
     <Fact>

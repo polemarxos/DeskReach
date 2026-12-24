@@ -7,7 +7,7 @@ Remote help for Windows and Android: see and control another PC or phone, straig
 ## How to use it
 
 1. Open DeskReach on both devices.
-2. The person who needs help reads out the address of their device, for example `K7P-Q2X-MDA`.
+2. The person who needs help reads out the address of their device, for example `1234 5678`.
 3. The helper types it and presses **Connect**.
 4. The other person sees who is asking, chooses what to allow, and presses **Allow**.
 
@@ -28,7 +28,7 @@ A red bar stays on top while someone is connected. **Stop** ends the connection 
 
 - **Help from the phone:** the finger works like a touchpad or touches directly, a pinch zooms, two fingers scroll, a two-finger tap is a right click. The keyboard has Ctrl, Alt, Shift, Win, arrows and F keys.
 - **Get help on the phone:** turn on *Get help on this phone*. Every connection needs **Allow**, then Android asks once more about sharing the screen.
-- **Touch control** is an accessibility service. Without it the helper can only look. If Android calls the setting restricted, open App info, press the three dots and choose *Allow restricted settings*.
+- **Accessibility permission:** needed for tapping and typing; without it the helper can only look. Settings > Accessibility > Downloaded apps > DeskReach. If it is grey, try once, then App info > three dots > *Allow restricted settings*.
 - From Windows, the mouse is the finger, a right click is Back, and Ctrl+V types the PC's clipboard text.
 - Limits set by Android: no permanent password (each time someone must allow the screen), the clipboard is read only while DeskReach is open on the phone, and some apps, such as banks, show a black picture. The phone's own sound is not sent.
 - The helper sees only the folder Download/DeskReach, unless you allow all files in Settings.
@@ -42,7 +42,7 @@ To find each other, they exchange a few encrypted messages through an [ntfy](htt
 
 ## Security
 
-- The address of a device is made from its own key. The helper's app checks that key, so another device can't pose as it.
+- The address of a device is made from its own key. The helper's app checks that key, so another device can't pose as it. After the first connection it also remembers the key itself.
 - Everything is encrypted from one device to the other (ECDH P-256, AES-256-GCM).
 - The password is never sent or saved, only a slow hash. After five wrong tries it locks for longer and longer.
 - After three refusals nobody can ask again for five minutes.

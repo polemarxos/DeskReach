@@ -51,7 +51,7 @@ fun explain(code: String, fallback: String): String = when (code) {
     else -> L("The connection failed: ", "Η σύνδεση απέτυχε: ") + fallback
 }
 
-data class SavedDevice(val id: String, val label: String, val lastUsed: Long)
+data class SavedDevice(val id: String, val label: String, val lastUsed: Long, /** Its key from the first connection. */ val key: String = "")
 
 /** Settings; private to the app and never backed up (the phone's key is here). */
 object Prefs {
@@ -76,18 +76,18 @@ object Prefs {
         val saved = str("identity", "")
         if (saved != "") Identity.import(saved) else Identity.create().also { put("identity", it.export()) }
     }
-    val address: String get() = str("address", "").ifEmpty { identity.id.also { put("address", it) } }
+    val address: String get() = str("address8", "").ifEmpty { identity.id.also { put("address8", it) } }
 
     var devices: List<SavedDevice>
         get() = try {
             val a = JSONArray(str("devices", "[]"))
-            (0 until a.length()).map { a.getJSONObject(it) }.map { SavedDevice(it.getString("id"), it.getString("label"), it.getLong("used")) }
+            (0 until a.length()).map { a.getJSONObject(it) }.map { SavedDevice(it.getString("id"), it.getString("label"), it.getLong("used"), it.optString("key")) }.filter { DeskId.isValid(it.id) }
         } catch (_: Exception) { emptyList() }
-        set(v) = put("devices", JSONArray().apply { for (d in v) put(JSONObject().put("id", d.id).put("label", d.label).put("used", d.lastUsed)) }.toString())
+        set(v) = put("devices", JSONArray().apply { for (d in v) put(JSONObject().put("id", d.id).put("label", d.label).put("used", d.lastUsed).put("key", d.key)) }.toString())
 
-    fun remember(id: String, name: String) {
+    fun remember(id: String, name: String, key: String) {
         val n = DeskId.normalize(id)
         val old = devices.find { it.id == n }
-        devices = (listOf(SavedDevice(n, old?.label?.ifEmpty { null } ?: name, System.currentTimeMillis())) + devices.filter { it.id != n }).take(30)
+        devices = (listOf(SavedDevice(n, old?.label?.ifEmpty { null } ?: name, System.currentTimeMillis(), old?.key?.ifEmpty { null } ?: key)) + devices.filter { it.id != n }).take(30)
     }
 }
