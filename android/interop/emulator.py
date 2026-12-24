@@ -48,6 +48,7 @@ for f in (app, test):
     print(sh("install", "-r", "-g", "-t", f).decode().strip())
 # the emulator's own launcher sometimes hangs; its message must not cover the app
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+sh("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher")
 url = Partner("ntfy")
 server = url.expect("NTFY ").replace("127.0.0.1", "10.0.2.2")
 local = server.replace("10.0.2.2", "127.0.0.1")
@@ -150,6 +151,7 @@ if "OK (" not in r.stdout:
 if len(sys.argv) > 5:
     sh("uninstall", PKG + ".test"); sh("uninstall", PKG)
     print(sh("install", "-g", sys.argv[5]).decode().strip())
+    sh("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher")
     sh("logcat", "-c")
     sh("shell", "am", "start", "-W", "-n", PKG + "/.MainActivity")
     time.sleep(8)

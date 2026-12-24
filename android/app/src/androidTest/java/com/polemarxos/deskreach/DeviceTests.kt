@@ -42,7 +42,16 @@ class DeviceTests {
 
     private fun tell(s: String) { android.util.Log.i("DRTEST", s) }
     private fun shot(name: String) { dev.waitForIdle(1500); tell("SHOT $name"); Thread.sleep(2500) }
-    private fun find(s: BySelector, what: String, ms: Long = 15000): UiObject2 = dev.wait(Until.findObject(s), ms) ?: run { shot("missing"); throw AssertionError("Not on screen: $what") }
+    private fun find(s: BySelector, what: String, ms: Long = 15000): UiObject2 {
+        dev.wait(Until.findObject(s), ms)?.let { return it }
+        // the emulator's own launcher sometimes hangs and its message covers everything
+        if (dev.hasObject(By.textContains("isn't responding"))) {
+            dev.findObject(By.text("Close app"))?.click()
+            dev.wait(Until.findObject(s), ms)?.let { return it }
+        }
+        shot("missing")
+        throw AssertionError("Not on screen: $what")
+    }
     private fun until(what: String, seconds: Int = 20, f: () -> Boolean) {
         val end = System.nanoTime() + seconds * 1_000_000_000L
         while (!f()) { if (System.nanoTime() > end) { shot("timeout"); throw AssertionError("Timeout: $what") }; Thread.sleep(50) }
