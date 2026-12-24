@@ -177,7 +177,7 @@ Namespace DeskReach
                                      End Using
                                      film.Refresh()
                                  End Sub
-            Dim run As Func(Of Integer, (Fps As Double, Kbit As Double, Video As Integer)) =
+            Dim run As Func(Of Integer, (Fps As Double, Kbit As Double, Video As Integer, Drawn As Double)) =
                 Function(ms)
                     Dim pictures As Integer = 0, bytes As Long = 0, video As Integer = 0
                     Dim count As PeerCounter = Sub(p, k, d)
@@ -189,14 +189,17 @@ Namespace DeskReach
                     Dim h1 As New PeerConnection.ReceivedEventHandler(Sub(p, k, d) count(p, k, d))
                     AddHandler v.Peer.Received, h1
                     Dim start As Long = Environment.TickCount64
+                    Dim drawn As Integer = 0
                     While Environment.TickCount64 - start < ms
                         draw()
+                        drawn += 1
                         Pump(5)
                     End While
                     RemoveHandler v.Peer.Received, h1
                     Dim s As Double = (Environment.TickCount64 - start) / 1000.0
-                    Return (pictures / s, bytes * 8 / 1000 / s, video)
+                    Return (pictures / s, bytes * 8 / 1000 / s, video, drawn / s)
                 End Function
+            Speed()
             v.SetVideo(False)
             Pump(500)
             Dim jpeg = run(4000)
@@ -207,7 +210,7 @@ Namespace DeskReach
                       End Function, "an H.264 encoder is ready")
             Dim h264 = run(5000)
             Save(v.Decoder, Path.Combine(folder, "moving.png"))
-            Log.Write("Moving picture " & w & "x" & h & ": JPEG " & jpeg.Fps.ToString("0.0") & " per second, " & (jpeg.Kbit / 1000).ToString("0.0") & " Mbit/s; " & v.Codec & " " & h264.Fps.ToString("0.0") & " per second, " & (h264.Kbit / 1000).ToString("0.0") & " Mbit/s")
+            Log.Write("Moving picture " & w & "x" & h & ": JPEG " & jpeg.Fps.ToString("0.0") & " per second, " & (jpeg.Kbit / 1000).ToString("0.0") & " Mbit/s; " & v.Codec & " " & h264.Fps.ToString("0.0") & " per second, " & (h264.Kbit / 1000).ToString("0.0") & " Mbit/s (drawn " & h264.Drawn.ToString("0.0") & " per second)")
             If h264.Video = 0 Then Throw New Exception("No H.264 pictures arrived")
             Pump(2500)
             Dim worst As Integer = 0
@@ -229,6 +232,39 @@ Namespace DeskReach
             pic.Dispose()
             f.Bounds = old
             Pump(300)
+        End Sub
+        ''' <summary>How long each step takes for a full 1920x1080 picture.</summary>
+        Private Sub Speed()
+            Dim r As New RawFrame()
+            r.Resize(1920, 1080)
+            Dim n12 As New Nv12Picture(1920, 1080)
+            Dim src As New WindowsScreenSource(False)
+            Dim screen As ScreenInfo = src.Screens()(0)
+            Dim shot As New RawFrame()
+            Using e As IVideoEncoder = WindowsH264Encoder.Create(1920, 1080), d As New WindowsH264Decoder()
+                Dim w(4) As System.Diagnostics.Stopwatch
+                For i As Integer = 0 To 4
+                    w(i) = New System.Diagnostics.Stopwatch()
+                Next
+                For n As Integer = 1 To 40
+                    For i As Integer = 0 To r.Data.Length - 1 Step 4
+                        r.Data(i) = CByte((i \ 64 + n * 3) And 255) : r.Data(i + 1) = CByte((i \ 30720 + n) And 255) : r.Data(i + 2) = 90
+                    Next
+                    w(0).Start() : src.Capture(screen, shot) : w(0).Stop()
+                    w(1).Start() : Parallel.For(0, 17, Sub(k) n12.FromBgra(r, 0, k * 64, 1920, 64)) : w(1).Stop()
+                    w(2).Start() : Dim got = e.Encode(n12, n, 10000000) : w(2).Stop()
+                    For Each g In got
+                        w(3).Start() : Dim back = d.Decode(g.Data, g.FrameId) : w(3).Stop()
+                        For Each b In back
+                            w(4).Start() : Parallel.For(0, 17, Sub(k) b.Picture.ToBgra(r, 0, k * 64, 1920, 64)) : w(4).Stop()
+                        Next
+                    Next
+                Next
+                Log.Write("Milliseconds per picture: capture " & screen.W & "x" & screen.H & " " & (w(0).ElapsedMilliseconds / 40).ToString("0.0") & "; 1920x1080: convert " & (w(1).ElapsedMilliseconds / 40).ToString("0.0") & ", encode " &
+                          (w(2).ElapsedMilliseconds / 40).ToString("0.0") & " (" & e.Name & "), decode " & (w(3).ElapsedMilliseconds / 40).ToString("0.0") & ", convert back " & (w(4).ElapsedMilliseconds / 40).ToString("0.0") & " on " & Environment.ProcessorCount & " cores")
+            End Using
+            src.ReleaseAll()
+            src.Dispose()
         End Sub
         Private Delegate Sub PeerCounter(p As PeerConnection, k As Byte, d As Byte())
 

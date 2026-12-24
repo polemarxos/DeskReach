@@ -166,7 +166,7 @@ Namespace DeskReach
                     End If
                     Dim name As String = "?"
                     Try
-                        name = a.FriendlyName
+                        name = a.GetString(New Guid("314ffbae-5b41-4c95-9c19-4e7d586face3"))
                     Catch
                     End Try
                     Try
