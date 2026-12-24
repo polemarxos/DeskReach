@@ -7,7 +7,7 @@ plugins {
 // one version for Windows and Android: the one in the Windows project
 val appVersion = Regex("<Version>([0-9.]+)</Version>").find(rootProject.file("../DeskReach/DeskReach.vbproj").readText())!!.groupValues[1]
 // one higher in every release
-val appVersionCode = 10201
+val appVersionCode = 10202
 
 // the signing key is not in the repository (this app can control a phone): file + password come from outside
 val keyFile = System.getenv("DR_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }

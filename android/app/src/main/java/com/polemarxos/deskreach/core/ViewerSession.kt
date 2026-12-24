@@ -114,7 +114,7 @@ class ViewerSession private constructor(val peer: PeerConnection, granted: JSONO
             }
             "codec" -> { codec = if (Json.bool(m, "h264")) (if (Json.bool(m, "gpu")) "H.264 GPU" else "H.264") else "JPEG"; listener?.onNotice(m!!) }
             "comp" -> { companion = Json.bool(m, "v"); listener?.onNotice(m!!) }
-            "bye" -> { goodbye = Json.str(m, "why"); listener?.onNotice(m!!) }
+            "bye" -> { goodbye = Json.str(m, "why"); listener?.onNotice(m!!); peer.close("the other side said goodbye") }
             "cur", "blocked" -> listener?.onNotice(m!!)
         }
     }
@@ -126,6 +126,6 @@ class ViewerSession private constructor(val peer: PeerConnection, granted: JSONO
     /** Leaves for good: the ticket to come back ends too. */
     fun leave() {
         peer.sendJson(Json.msg("bye"))
-        peer.closeSoon("you disconnected")
+        peer.closeSoon("you disconnected", 3000)
     }
 }

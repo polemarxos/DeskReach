@@ -209,10 +209,16 @@ class HostEngine(private val me: Identity, private val name: String, private val
 
     private fun clearTicket() = synchronized(this) { ticketHash = null; ticketUntil = 0 }
 
+    /** How the last connection ended: "left" (the other person ended it), "lost" or "stopped" (Stop here). */
+    @Volatile var lastEnd = ""; private set
+    @Volatile var lastName = ""; private set
+
     internal fun ended(s: HostSession, reason: String) {
         synchronized(this) {
             if (session !== s) return
             session = null
+            lastEnd = s.endKind
+            lastName = s.peer.peerName
             if (ticketHash != null) ticketUntil = now() + 60_000
         }
         s.screen.releaseAll()
@@ -225,12 +231,15 @@ class HostEngine(private val me: Identity, private val name: String, private val
 
     internal fun left() = clearTicket()
 
-    /** The Stop button. */
+    /** The Stop button: nothing is sent or accepted from this moment; only the goodbye still goes out. */
     fun stopSession() {
         clearTicket()
         val s = session ?: return
+        s.endKind = "stopped"
+        s.over = true
         s.peer.sendJson(Json.msg("bye").put("why", "stopped"))
-        s.peer.closeSoon("stopped by the user")
+        s.peer.closeSoon("stopped by the user", 3000)
+        ended(s, "stopped by the user")
     }
 
     internal fun toCompanion(kind: Int, data: ByteArray, json: JSONObject?) = host.onCompanion(kind, data, json)
@@ -246,9 +255,8 @@ class HostEngine(private val me: Identity, private val name: String, private val
 
     fun close() {
         closed = true
-        clearTicket()
         signal?.close()
-        session?.peer?.close("DeskReach was closed")
+        stopSession()
     }
 }
 
@@ -261,6 +269,8 @@ class HostSession internal constructor(private val engine: HostEngine, val peer:
     @Volatile internal var wantsVideo = false
     @Volatile private var paused = false
     @Volatile private var again = false
+    @Volatile internal var over = false
+    @Volatile internal var endKind = "lost"
     private fun now() = System.nanoTime() / 1_000_000
 
     internal fun start() {
@@ -273,6 +283,7 @@ class HostSession internal constructor(private val engine: HostEngine, val peer:
     }
 
     private fun received(kind: Int, data: ByteArray) {
+        if (over) return
         if (kind == Kind.INPUT) {
             if (permissions and Permission.CONTROL != 0) InputStep.read(data)?.let { screen.input(it) }
             return
@@ -290,7 +301,7 @@ class HostSession internal constructor(private val engine: HostEngine, val peer:
             "h264" -> wantsVideo = Json.bool(m, "v")
             "pause" -> { paused = Json.bool(m, "v"); if (!paused) again = true }
             "ping" -> peer.sendJson(Json.msg("pong").put("c", Json.int(m, "c")))
-            "bye" -> { engine.left(); peer.close("the other side disconnected") }
+            "bye" -> { endKind = "left"; engine.left(); peer.close("the other side disconnected") }
         }
     }
 
@@ -307,7 +318,7 @@ class HostSession internal constructor(private val engine: HostEngine, val peer:
         var last = 0L
         fun tell(v: VideoEncoder?) = peer.sendJson(Json.msg("codec").put("h264", v != null).put("gpu", v?.hardware == true))
         try {
-            while (!peer.isClosed) {
+            while (!peer.isClosed && !over) {
                 val t = now()
                 for ((k, v) in acks) if (t - v > 15_000) acks.remove(k)
                 if (paused || acks.size >= (if (encoder.videoActive(t)) 5 else 2) || t - last < 30) {

@@ -182,7 +182,37 @@ class DeviceTests {
         tell("DO host-end")
     }
 
+    @Test fun d2_theOtherPersonEndsIt() {
+        val pc = args.getString("pc") ?: ""
+        assumeTrue(pc != "")
+        Prefs.server = server
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.text("Get help on this phone"), "the home screen")
+        ui.post { Viewing.open(ctx, pc) }
+        until("the password question", 40) { Viewing.askPassword != null }
+        ui.post { Viewing.answerPassword(Credential("password", "correct horse")) }
+        until("connected", 30) { Viewing.session != null && Viewing.message == null }
+        tell("DO host stop")
+        find(By.textContains("Host PC ended the connection."), "who ended it", 6000)
+        shot("viewer-ended")
+        find(By.text("Get help on this phone"), "home again, by itself", 20000)
+        assertFalse(Viewing.active)
+    }
+
     // ---------- a PC helps this phone ----------
+
+    private fun allowThem() {
+        find(By.text("Let this person connect?"), "the question", 60000)
+        shot("consent")
+        val allow = find(By.text("Allow"), "Allow")
+        allow.click()
+        val start = Pattern.compile("(?i)start now|start|share screen|start recording")
+        dev.wait(Until.findObject(By.text(start)), 10000) ?: run { shot("missing"); fail("Android's question didn't come") }
+        shot("android-question")
+        dev.findObjects(By.text(start)).last().click()
+        until("connected", 30) { com.polemarxos.deskreach.host.HostState.peerName != null }
+    }
+
 
     @Test fun e_isHelped() {
         assumeTrue(server != "")
@@ -195,15 +225,7 @@ class DeviceTests {
         find(By.checkable(true), "the switch").click()
         find(By.text("Ready"), "Ready", 30000)
         tell("PHONE ${Prefs.address}")
-        find(By.text("Let this person connect?"), "the question", 60000)
-        shot("consent")
-        val allow = find(By.text("Allow"), "Allow")
-        allow.click()
-        val start = Pattern.compile("(?i)start now|start|share screen|start recording")
-        dev.wait(Until.findObject(By.text(start)), 10000) ?: run { shot("missing"); fail("Android's question didn't come") }
-        shot("android-question")
-        dev.findObjects(By.text(start)).last().click()
-        until("connected", 30) { com.polemarxos.deskreach.host.HostState.peerName != null }
+        allowThem()
         tell("DO wait")
         Thread.sleep(1500)
         shot("helped")
@@ -242,7 +264,22 @@ class DeviceTests {
         find(By.text("Stop"), "Stop on the bar").click()
         until("stopped") { com.polemarxos.deskreach.host.HostState.peerName == null }
         tell("DO closed")
-        Thread.sleep(1000)
+        Thread.sleep(1500)
+
+        // again, and this time the helper leaves: the phone says so
+        dev.pressHome()
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.text("Get help on this phone"), "the home screen")
+        tell("PHONE ${Prefs.address}")
+        allowThem()
+        tell("DO wait")
+        Thread.sleep(1500)
+        tell("DO leave")
+        until("the helper left", 5) { com.polemarxos.deskreach.host.HostState.peerName == null }
+        dev.openNotification()
+        find(By.text("Windows disconnected"), "the notification")
+        shot("disconnected")
+        dev.pressBack()
         HostService.turnOff(ctx)
         until("off") { !com.polemarxos.deskreach.host.HostState.on }
     }

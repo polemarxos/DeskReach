@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2
+- When one side ends the connection, the other side is told at once who ended it, and the connection closes there too
+- The helped device shows that the other person disconnected and that nobody can see it now
+- The helper's screen closes by itself after a few seconds, or connects again if you want
+- Closing DeskReach, or swiping it away on the phone, ends the connection on both sides at once
+- Stop cuts the screen and the control immediately, also on slow lines
+
 ## 1.2.1
 - Windows: looks for a new version every six hours too, not only at the start, and has "Check now" in Settings
 - Android: shows where to get DeskReach for Windows, and can send the link

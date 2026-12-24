@@ -423,6 +423,9 @@ Namespace DeskReach
                 Using f As New BannerForm("Maria", True)
                     Save(f, d, "04-bar")
                 End Using
+                Using f As BannerForm = BannerForm.Ended("left", "Maria")
+                    Save(f, d, "13-ended")
+                End Using
                 Using f As New PasswordDialog("password", 0)
                     Save(f, d, "05-password")
                 End Using

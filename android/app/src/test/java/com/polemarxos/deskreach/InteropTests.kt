@@ -233,8 +233,25 @@ class InteropTests {
         assertEquals(5_000_001L, File(dir, "in/Αρχείο.bin").length())
         pc.say("leave")
         until("ended") { session == null }
+        assertEquals("left", e.lastEnd)
+        assertEquals("Windows", e.lastName)
         assertFalse("no way back after leaving", e.mayReturn())
         e.close()
+    }
+
+    /** The person at the PC presses Stop: the phone hears it at once, and the line is closed. */
+    @Test fun `Stop on the PC ends the phone's side`() {
+        val pc = partner("host", url)
+        val v = ViewerSession.signIn(Connector.connect(pc.expect("ID "), Identity.create(), "x", url, {}, { false }), BitmapSink(), true, {}) { _, _, _ -> Credential("password", "correct horse") }
+        var closed = 0L
+        v.listener = object : ViewerSession.Listener { override fun onClosed(reason: String) { closed = System.nanoTime() } }
+        v.start()
+        pc.expect("SESSION x")
+        val t = System.nanoTime()
+        pc.say("stop")
+        until("closed") { closed != 0L }
+        assertEquals("stopped", v.goodbye)
+        assertTrue("took ${(closed - t) / 1_000_000} ms", closed - t < 1_500_000_000L)
     }
 
     @Test fun `PC helps a phone over TCP`() = pcHelpsPhone(false)

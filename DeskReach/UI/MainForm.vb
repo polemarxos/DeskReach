@@ -75,7 +75,7 @@ Namespace DeskReach
         Private ReadOnly _list As New PcList()
         Private ReadOnly _update As New FlatButton() With {.Kind = ButtonStyle.Primary, .Size = New Size(170, 32), .Visible = False}
         Private ReadOnly _tray As New NotifyIcon()
-        Private _banner As BannerForm
+        Private _banner, _ended As BannerForm
         Private _chat As ChatWindow
         Private _quitting As Boolean
         Private _updateInfo As UpdateInfo
@@ -249,12 +249,14 @@ Namespace DeskReach
             ' in service mode the helper shows the bar itself
             Dim want As Boolean = s.Connected AndAlso Not _host.UsesService AndAlso Not _demo
             If want AndAlso _banner Is Nothing Then
+                _ended?.Dispose() : _ended = Nothing
                 _banner = New BannerForm(s.PeerName, (s.Permissions And Permission.Control) <> 0)
                 AddHandler _banner.StopPressed, Sub() _host.StopSession()
                 _banner.Show()
             ElseIf Not want AndAlso _banner IsNot Nothing Then
                 _banner.Dispose()
                 _banner = Nothing
+                _ended = BannerForm.Ended(s.LastEnd, s.LastName)
             End If
             If Not s.Connected Then
                 _chat?.Dispose()
@@ -309,6 +311,10 @@ Namespace DeskReach
             AddHandler v.FormClosed, Sub()
                                          Viewers.Remove(v)
                                          FillRecent()
+                                         If v.EndedText <> "" Then
+                                             _note.ForeColor = Theme.Amber
+                                             _note.Text = v.EndedText
+                                         End If
                                      End Sub
             v.Show()
         End Sub

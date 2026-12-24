@@ -168,6 +168,47 @@ Public Class SignInTests
     End Function
 
     <Fact>
+    Public Async Function BothSidesHearHowItEnded() As Task
+        Using r As New Rig()
+            Dim v = Await r.Connect(Ask)
+            v.Start()
+            Await Rig.Until(Function() r.Engine.Session IsNot Nothing)
+            v.Leave()
+            Await Rig.Until(Function() r.Engine.Session Is Nothing, 2)
+            Assert.Equal("left", r.Engine.LastEnd)
+            Assert.Equal("Maria", r.Engine.LastName)
+            Await Rig.Until(Function() v.Peer.IsClosed, 2)
+
+            ' Stop: over here at once, and the helper's line closes by itself
+            v = Await r.Connect(Ask)
+            v.Start()
+            Await Rig.Until(Function() r.Engine.Session IsNot Nothing)
+            r.Engine.StopSession()
+            Assert.Null(r.Engine.Session)
+            Assert.Equal("stopped", r.Engine.LastEnd)
+            Await Rig.Until(Function() v.Peer.IsClosed, 2)
+            Assert.Equal("stopped", v.Goodbye)
+
+            ' a line that breaks without a goodbye
+            v = Await r.Connect(Ask)
+            v.Start()
+            Await Rig.Until(Function() r.Engine.Session IsNot Nothing)
+            v.Peer.Close("cable out")
+            Await Rig.Until(Function() r.Engine.Session Is Nothing, 2)
+            Assert.Equal("lost", r.Engine.LastEnd)
+
+            ' closing DeskReach says goodbye too
+            v = Await r.Connect(Ask)
+            v.Start()
+            Await Rig.Until(Function() r.Engine.Session IsNot Nothing)
+            r.Engine.Dispose()
+            PeerConnection.WaitForGoodbyes(2000)
+            Await Rig.Until(Function() v.Peer.IsClosed, 2)
+            Assert.Equal("stopped", v.Goodbye)
+        End Using
+    End Function
+
+    <Fact>
     Public Async Function OnlyOnePersonAtATime() As Task
         Using r As New Rig()
             Dim v = Await r.Connect(Ask)

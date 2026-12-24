@@ -133,6 +133,8 @@ class ViewerActivity : ComponentActivity() {
             if (session == null) files = false
         } else BackHandler { if (Viewing.session == null) { Viewing.close(); finish() } else leaving = true }
         LaunchedEffect(session) { folder = null }
+        // the other person ended it and the few seconds are over
+        LaunchedEffect(Viewing.active, Viewing.message) { if (!Viewing.active && Viewing.message == null) finish() }
 
         if (sheet == "chat") {
             LaunchedEffect(Viewing.chat.size) { Viewing.unread = 0 }
@@ -186,7 +188,7 @@ class ViewerActivity : ComponentActivity() {
     }
 
     override fun onWindowFocusChanged(v: Boolean) { super.onWindowFocusChanged(v); if (v) { hideBars(); Viewing.focused() } }
-    override fun onStart() { super.onStart(); Viewing.paused(false) }
+    override fun onStart() { super.onStart(); if (!Viewing.active && Viewing.message == null) finish() else Viewing.paused(false) }
     override fun onStop() { super.onStop(); if (::remote.isInitialized) remote.release(); if (!isChangingConfigurations) Viewing.paused(true) }
     override fun onDestroy() { if (::remote.isInitialized && Viewing.view === remote) Viewing.view = null; super.onDestroy() }
 }

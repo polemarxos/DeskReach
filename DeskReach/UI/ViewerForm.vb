@@ -115,6 +115,7 @@ Namespace DeskReach
             AddHandler Canvas.LeaveFullScreen, Sub() SetFull(False)
             AddHandler Canvas.RemoteSizeChanged, Sub() LayoutCanvas()
             AddHandler _timer.Tick, Sub() Tick()
+            AddHandler _closeTimer.Tick, Sub() CloseTick()
             AddHandler _edge.Tick, Sub() ShowBarAtEdge()
             Canvas.AllowDrop = True
             AddHandler Canvas.DragEnter, Sub(s, e) e.Effect = If(e.Data.GetDataPresent(DataFormats.FileDrop) AndAlso MayFiles(), DragDropEffects.Copy, DragDropEffects.None)
@@ -178,6 +179,8 @@ Namespace DeskReach
         ' ---------- connecting ----------
 
         Private Async Sub Begin(coming As Boolean, Optional seconds As Integer = 0)
+            _closeTimer.Stop()
+            EndedText = ""
             _cts = New CancellationTokenSource()
             Dim ct As CancellationToken = _cts.Token
             Dim until As Long = Environment.TickCount64 + seconds * 1000L
@@ -307,7 +310,11 @@ Namespace DeskReach
             If _closing Then Return
             If v.Goodbye = "stopped" Then
                 SetFull(False)
-                Message(L("The other person ended the connection.", "Ο άλλος τερμάτισε τη σύνδεση."), L("Connect again", "Νέα σύνδεση"))
+                EndedText = _name & L(" ended the connection.", ": τερμάτισε τη σύνδεση.")
+                Media.SystemSounds.Asterisk.Play()
+                _closeIn = 8
+                CloseTick()
+                _closeTimer.Start()
             ElseIf v.Goodbye = "restart" Then
                 Message(L("The other PC is restarting. It will be back here by itself...", "Το άλλο PC κάνει επανεκκίνηση. Θα ξανασυνδεθεί μόνο του..."))
                 Begin(True, 840)
@@ -315,6 +322,22 @@ Namespace DeskReach
                 Message(L("The connection was lost. Coming back...", "Η σύνδεση χάθηκε. Επανασύνδεση..."))
                 Begin(True, If(v.IsPhone, 50, 270))
             End If
+        End Sub
+
+        ''' <summary>Set when the other person ended the connection; the main window shows it too.</summary>
+        Public Property EndedText As String = ""
+        Private ReadOnly _closeTimer As New System.Windows.Forms.Timer() With {.Interval = 1000}
+        Private _closeIn As Integer
+
+        ''' <summary>The connection is over, so the window goes too, unless the user wants to connect again.</summary>
+        Private Sub CloseTick()
+            If _closeIn <= 0 Then
+                _closeTimer.Stop()
+                Close()
+                Return
+            End If
+            Message(EndedText & vbCrLf & vbCrLf & L("This window closes in " & _closeIn & " s", "Το παράθυρο κλείνει σε " & _closeIn & " δευτ."), L("Connect again", "Νέα σύνδεση"))
+            _closeIn -= 1
         End Sub
 
         Private Sub EndSession()
@@ -531,6 +554,7 @@ Namespace DeskReach
                 s.Leave()
             End If
             _edge.Dispose()
+            _closeTimer.Dispose()
             MyBase.OnFormClosing(e)
         End Sub
     End Class

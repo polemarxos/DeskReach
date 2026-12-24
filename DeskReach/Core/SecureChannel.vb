@@ -326,11 +326,31 @@ Namespace DeskReach
             End Try
         End Function
 
-        ''' <summary>Closes after what is already queued on the control lane had a moment to leave (goodbyes).</summary>
-        Public Async Function CloseSoonAsync(reason As String) As Task
-            Await Task.Delay(300)
-            Close(reason)
+        ''' <summary>
+        ''' Closes after what is already queued had a moment to leave. After a goodbye the other side closes the line as soon as
+        ''' it has read it, so this waits for that (at most ms), however slow the line is.
+        ''' </summary>
+        Public Async Function CloseSoonAsync(reason As String, Optional ms As Integer = 300) As Task
+            Interlocked.Increment(_goodbyes)
+            Try
+                Dim until As Long = Environment.TickCount64 + ms
+                While Not IsClosed AndAlso Environment.TickCount64 < until
+                    Await Task.Delay(20).ConfigureAwait(False)
+                End While
+                Close(reason)
+            Finally
+                Interlocked.Decrement(_goodbyes)
+            End Try
         End Function
+        Private Shared _goodbyes As Integer
+
+        ''' <summary>Before the program ends: lets goodbyes that are on their way leave.</summary>
+        Public Shared Sub WaitForGoodbyes(ms As Integer)
+            Dim until As Long = Environment.TickCount64 + ms
+            While Volatile.Read(_goodbyes) > 0 AndAlso Environment.TickCount64 < until
+                Thread.Sleep(20)
+            End While
+        End Sub
 
         Public Sub Close(reason As String)
             If Interlocked.Exchange(_closed, 1) <> 0 Then Return

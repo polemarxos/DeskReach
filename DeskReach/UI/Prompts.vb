@@ -127,18 +127,43 @@ Namespace DeskReach
         Private _grab As Point
 
         Public Sub New(name As String, control As Boolean)
+            Me.New(True, If(control, name & L(" can see and control this PC", ": βλέπει και χειρίζεται αυτό το PC"), name & L(" can see this PC", ": βλέπει αυτό το PC")))
+        End Sub
+
+        ''' <summary>"X disconnected": the same bar for a few seconds, without red. Nothing when the user pressed Stop here.</summary>
+        Public Shared Function Ended(kind As String, name As String) As BannerForm
+            Dim text As String
+            If kind = "left" Then
+                text = name & L(" disconnected. Nobody can see this PC now.", ": αποσυνδέθηκε. Κανείς δεν βλέπει πια αυτό το PC.")
+            ElseIf kind = "lost" Then
+                text = L("The connection with " & name & " was lost.", "Χάθηκε η σύνδεση με: " & name & ".")
+            Else
+                Return Nothing
+            End If
+            Dim f As New BannerForm(False, text)
+            Dim t As New System.Windows.Forms.Timer() With {.Interval = 10000}
+            AddHandler t.Tick, Sub() f.Dispose()
+            AddHandler f.Disposed, Sub() t.Dispose()
+            AddHandler f.StopPressed, Sub() f.Dispose()
+            t.Start()
+            f.Show()
+            Media.SystemSounds.Asterisk.Play()
+            Return f
+        End Function
+
+        Private Sub New(live As Boolean, text As String)
             Theme.ApplyForm(Me)
             FormBorderStyle = FormBorderStyle.None
             ShowInTaskbar = False
             TopMost = True
             StartPosition = FormStartPosition.Manual
-            BackColor = Theme.Red
+            BackColor = If(live, Theme.Red, Theme.Accent)
             Padding = New Padding(2)
             AutoScaleMode = AutoScaleMode.Dpi
             AutoScaleDimensions = New SizeF(96.0F, 96.0F)
             Dim row As New FlowLayoutPanel() With {.AutoSize = True, .AutoSizeMode = AutoSizeMode.GrowAndShrink, .WrapContents = False, .BackColor = Theme.Surface, .Padding = New Padding(2), .Location = New Point(2, 2)}
-            _label.Text = If(control, name & L(" can see and control this PC", ": βλέπει και χειρίζεται αυτό το PC"), name & L(" can see this PC", ": βλέπει αυτό το PC"))
-            Dim b As New FlatButton() With {.Text = L("Stop", "Διακοπή"), .Kind = ButtonStyle.Danger, .Size = New Size(96, 32), .Margin = New Padding(6, 2, 2, 2)}
+            _label.Text = text
+            Dim b As New FlatButton() With {.Text = If(live, L("Stop", "Διακοπή"), "OK"), .Kind = If(live, ButtonStyle.Danger, ButtonStyle.Neutral), .Size = New Size(96, 32), .Margin = New Padding(6, 2, 2, 2)}
             AddHandler b.Click, Sub() RaiseEvent StopPressed()
             row.Controls.Add(_label) : row.Controls.Add(b)
             Controls.Add(row)

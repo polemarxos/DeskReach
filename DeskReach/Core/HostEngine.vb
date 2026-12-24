@@ -413,10 +413,16 @@ Namespace DeskReach
             End SyncLock
         End Function
 
-        Private Sub SessionClosed(s As HostSession, reason As String)
+        ''' <summary>How the last connection ended: "left" (the other person ended it), "lost", "stopped" (Stop here) or "restart".</summary>
+        Public ReadOnly Property LastEnd As String = ""
+        Public ReadOnly Property LastName As String = ""
+
+        Friend Sub SessionClosed(s As HostSession, reason As String)
             SyncLock _gate
                 If _session IsNot s Then Return
                 _session = Nothing
+                _LastEnd = s.EndKind
+                _LastName = s.Peer.PeerName
             End SyncLock
             _screen.ReleaseAll()
             Log.Write("Disconnected: " & s.Peer.PeerId & " (" & reason & ")")
@@ -478,7 +484,7 @@ Namespace DeskReach
         Public Sub Dispose() Implements IDisposable.Dispose
             _cts.Cancel()
             _signal?.Dispose()
-            Session?.Peer.Close("DeskReach was closed")
+            Session?.StopByUser()
         End Sub
     End Class
 
@@ -521,14 +527,22 @@ Namespace DeskReach
             Peer.SendJson(o)
         End Sub
 
+        Friend Property EndKind As String = "lost"
+        Private _over As Boolean
+
+        ''' <summary>Nothing is sent or accepted from this moment; only the goodbye still goes out.</summary>
         Friend Sub StopByUser()
             Dim o As JsonObject = Json.Msg("bye")
             o("why") = "stopped"
+            _over = True
+            EndKind = "stopped"
             Peer.SendJson(o)
-            Dim unused As Task = Peer.CloseSoonAsync("stopped by the user")
+            Dim unused As Task = Peer.CloseSoonAsync("stopped by the user", 3000)
+            _engine.SessionClosed(Me, "stopped by the user")
         End Sub
 
         Private Sub OnReceived(p As PeerConnection, kind As Byte, data As Byte())
+            If _over Then Return
             If kind = DeskReach.Kind.Input Then
                 Dim cur As ScreenInfo = _current
                 If (Permissions And Permission.Control) = 0 OrElse cur Is Nothing Then Return
@@ -572,12 +586,14 @@ Namespace DeskReach
                     If (Permissions And Permission.Control) = 0 OrElse Not _actions.Available Then Return
                     _access.ExtendTicket(900)
                     _restarting = True
+                    EndKind = "restart"
                     Dim o As JsonObject = Json.Msg("bye")
                     o("why") = "restart"
                     Peer.SendJson(o)
                     Log.Write("Restart asked by " & Peer.PeerId)
                     _actions.Restart()
                 Case "bye"
+                    EndKind = "left"
                     _access.ClearTicket()
                     Peer.Close("the other side disconnected")
             End Select
@@ -656,7 +672,7 @@ Namespace DeskReach
             Dim shape As Long = Long.MinValue
             Dim curX As Integer = -1, curY As Integer = -1, curVis As Boolean = False
             Try
-                While Not Peer.IsClosed
+                While Not Peer.IsClosed AndAlso Not _over
                     Dim now As Long = Environment.TickCount64
                     If now >= nextTicket Then
                         nextTicket = now + 60000

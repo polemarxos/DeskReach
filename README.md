@@ -23,7 +23,7 @@
 3. Ο βοηθός τη γράφει και πατά **Σύνδεση**.
 4. Ο άλλος βλέπει ποιος ζητά, διαλέγει τι επιτρέπει και πατά **Αποδοχή**.
 
-Όσο κάποιος είναι συνδεδεμένος φαίνεται μια κόκκινη μπάρα. Η **Διακοπή** τελειώνει τη σύνδεση αμέσως.
+Όσο κάποιος είναι συνδεδεμένος φαίνεται μια κόκκινη μπάρα. Η **Διακοπή** τελειώνει τη σύνδεση αμέσως. Όποιος κι αν την τελειώσει, ο άλλος ενημερώνεται και η σύνδεση κλείνει και στις δύο συσκευές.
 
 > Δέξου μόνο κάποιον που ξέρεις και του ζήτησες βοήθεια. Τράπεζες, Microsoft και καταστήματα δεν το ζητούν ποτέ.
 
@@ -81,7 +81,7 @@ Remote help for Windows and Android: see and control another PC or phone, straig
 3. The helper types it and presses **Connect**.
 4. The other person sees who is asking, chooses what to allow, and presses **Allow**.
 
-A red bar stays on top while someone is connected. **Stop** ends the connection at once.
+A red bar stays on top while someone is connected. **Stop** ends the connection at once. Whoever ends it, the other one is told and the connection closes on both devices.
 
 > Allow only someone you know and asked for help. Banks, Microsoft and shops never ask for this.
 

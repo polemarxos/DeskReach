@@ -45,6 +45,7 @@
         <activity android:name=".host.ConsentActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="com.polemarxos.deskreach.ask"
             android:excludeFromRecents="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
 
+        <service android:name=".view.ViewService" android:exported="false" android:stopWithTask="false" />
         <service android:name=".host.HostService" android:exported="false" android:foregroundServiceType="specialUse|mediaProjection|microphone">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Waits for a connection request from a person the user asked for help, only while the user has this turned on" />

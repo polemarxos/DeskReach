@@ -69,6 +69,8 @@ def do(cmd):
     global view
     if cmd == "host move":
         host.say("move")
+    elif cmd == "host stop":
+        host.say("stop")
     elif cmd.startswith("expect "):
         host.say("inputs")
         got = host.expect("INPUTS ")

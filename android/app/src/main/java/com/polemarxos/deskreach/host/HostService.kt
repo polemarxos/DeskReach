@@ -66,6 +66,7 @@ class HostService : Service(), HostEngine.Host {
         private const val ID_ON = 1
         const val ID_ASK = 2
         private const val ID_CHAT = 3
+        private const val ID_END = 4
         @SuppressLint("StaticFieldLeak") private var me: HostService? = null
 
         fun turnOn(c: Context) = ContextCompat.startForegroundService(c, Intent(c, HostService::class.java))
@@ -207,12 +208,14 @@ class HostService : Service(), HostEngine.Host {
             val e = engine ?: return@post
             if (s != null) {
                 HostState.chat.clear()
+                getSystemService(NotificationManager::class.java).cancel(ID_END)
                 HostState.unread = 0
                 audio = AudioHub { e.send(Kind.VOICE, it) }
                 if (s.permissions and Permission.CLIPBOARD != 0) clip = ClipboardSync { m -> thread(isDaemon = true) { e.sendJson(m) } }.also { it.start() }
                 getSystemService(NotificationManager::class.java).notify(ID_ON, notification())
             } else {
                 getSystemService(NotificationManager::class.java).notify(ID_ON, notification())
+                tellEnd(e.lastEnd, e.lastName)
                 // the same person may come back for a minute after a dropped line; then the sharing ends
                 fun later() {
                     if (engine?.session != null || engine !== e) return
@@ -221,6 +224,20 @@ class HostService : Service(), HostEngine.Host {
                 later()
             }
         }
+    }
+
+    /** Tells the user that nobody is connected any more. Nothing when they pressed Stop themselves. */
+    private fun tellEnd(kind: String, name: String) {
+        val title = when (kind) {
+            "left" -> name + L(" disconnected", ": αποσυνδέθηκε")
+            "lost" -> L("The connection with $name was lost", "Χάθηκε η σύνδεση με: $name")
+            else -> return
+        }
+        val text = if (kind == "left") L("Nobody can see this phone now.", "Κανείς δεν βλέπει πια αυτό το κινητό.")
+            else L("Sharing stops in a minute if they don't come back.", "Η κοινή χρήση σταματά σε ένα λεπτό, αν δεν ξανασυνδεθεί.")
+        getSystemService(NotificationManager::class.java).notify(ID_END, Notification.Builder(this, CH_ASK).setSmallIcon(R.drawable.ic_mono).setAutoCancel(true).setTimeoutAfter(600_000)
+            .setContentTitle(title).setContentText(text).setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build())
+        android.widget.Toast.makeText(this, title, android.widget.Toast.LENGTH_LONG).show()
     }
 
     override fun onCompanion(kind: Int, data: ByteArray, json: JSONObject?) {

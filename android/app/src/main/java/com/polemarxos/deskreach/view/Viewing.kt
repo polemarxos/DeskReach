@@ -154,6 +154,7 @@ object Viewing {
             override fun onClosed(reason: String) { f.close(); a.close(); ui.post { if (session === v && run == my) lost(v, reason) } }
         }
         v.start()
+        try { App.ctx.startService(Intent(App.ctx, ViewService::class.java)) } catch (_: Exception) {}       // back in the background: goes without
         if (quality != 0) v.command("quality", quality)
         if (soundOn) { soundOn = false; toggleSound() }
         tick(v)
@@ -193,13 +194,26 @@ object Viewing {
         Log.write("Session ended: $reason ${v.goodbye}")
         endParts()
         when (v.goodbye) {
-            "stopped" -> { message = L("The other person ended the connection.", "Ο άλλος τερμάτισε τη σύνδεση."); mayRetry = true }
+            "stopped" -> { mayRetry = true; closeIn(run, 8, title + L(" ended the connection.", ": τερμάτισε τη σύνδεση.")) }
             "restart" -> { message = L("The PC is restarting. It will be back here by itself...", "Το PC κάνει επανεκκίνηση. Θα ξανασυνδεθεί μόνο του..."); connect(true, 840) }
             else -> { message = L("The connection was lost. Coming back...", "Η σύνδεση χάθηκε. Επανασύνδεση..."); connect(true, if (v.isPhone) 50 else 270) }
         }
     }
 
+    /** The connection is over, so this screen goes too, unless the user tries again (that changes [run]). */
+    private fun closeIn(my: Int, seconds: Int, text: String) {
+        if (my != run) return
+        if (seconds <= 0) {
+            close()
+            android.widget.Toast.makeText(App.ctx, text, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        message = text + "\n\n" + L("This closes in $seconds s", "Κλείνει σε $seconds δευτ.")
+        ui.postDelayed({ closeIn(my, seconds - 1, text) }, 1000)
+    }
+
     private fun endParts() {
+        App.ctx.stopService(Intent(App.ctx, ViewService::class.java))
         view?.release()
         session = null
         clip?.stop(); clip = null

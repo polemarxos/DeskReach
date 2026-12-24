@@ -314,9 +314,16 @@ class PeerConnection internal constructor(private val link: Link, sendKey: ByteA
         }
     }
 
-    /** Closes after the goodbyes already queued had a moment to leave. */
-    fun closeSoon(reason: String) {
-        thread(isDaemon = true) { Thread.sleep(300); close(reason) }
+    /**
+     * Closes after what is already queued had a moment to leave. After a goodbye the other side closes the line as soon
+     * as it has read it, so this waits for that (at most [ms]), however slow the line is.
+     */
+    fun closeSoon(reason: String, ms: Long = 300) {
+        thread(isDaemon = true) {
+            val until = System.nanoTime() + ms * 1_000_000
+            while (!isClosed && System.nanoTime() < until) Thread.sleep(20)
+            close(reason)
+        }
     }
 
     fun close(reason: String) {

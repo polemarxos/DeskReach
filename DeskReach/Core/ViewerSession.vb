@@ -177,6 +177,7 @@ Namespace DeskReach
                         Case "bye"
                             Goodbye = Json.Str(m, "why")
                             RaiseEvent Notice(m)
+                            Peer.Close("the other side said goodbye")
                         Case "cur", "blocked"
                             RaiseEvent Notice(m)
                     End Select
@@ -208,7 +209,7 @@ Namespace DeskReach
         ''' <summary>Leaves for good: the ticket to come back ends too.</summary>
         Public Sub Leave()
             Peer.SendJson(Json.Msg("bye"))
-            Dim unused As Task = Peer.CloseSoonAsync("you disconnected")
+            Dim unused As Task = Peer.CloseSoonAsync("you disconnected", 3000)
         End Sub
 
         Public Sub Dispose() Implements IDisposable.Dispose

@@ -69,6 +69,7 @@ Namespace Interop
                         SyncLock r.Screen.Inputs
                             Say("INPUTS " & String.Join(" ", r.Screen.Inputs.Select(Function(b) Convert.ToHexString(b))))
                         End SyncLock
+                    Case "stop" : r.Engine.StopSession()
                     Case "quit" : Return
                 End Select
             End While

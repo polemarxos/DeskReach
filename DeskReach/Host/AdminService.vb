@@ -483,10 +483,13 @@ Namespace DeskReach
         Public Property PeerName As String = ""
         Public Property PeerId As String = ""
         Public Property Permissions As Permission
+        ''' <summary>How the last connection ended and who it was (see HostEngine.LastEnd); not sent over the pipe, the helper tells it itself.</summary>
+        Public Property LastEnd As String = ""
+        Public Property LastName As String = ""
 
         Public Shared Function From(e As HostEngine) As HostState
             Dim s As HostSession = e.Session
-            Dim r As New HostState With {.Id = e.Id, .Online = e.Online}
+            Dim r As New HostState With {.Id = e.Id, .Online = e.Online, .LastEnd = e.LastEnd, .LastName = e.LastName}
             If s IsNot Nothing Then
                 r.Connected = True : r.PeerName = s.Peer.PeerName : r.PeerId = s.Peer.PeerId : r.Permissions = s.Permissions
             End If

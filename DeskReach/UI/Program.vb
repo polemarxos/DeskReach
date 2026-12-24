@@ -90,6 +90,7 @@ Namespace DeskReach
                                     End Sub) With {.IsBackground = True}
                 t.Start()
                 Application.Run(f)
+                PeerConnection.WaitForGoodbyes(2000)
                 Environment.Exit(0)
             End Using
             Return 0
@@ -152,7 +153,10 @@ Namespace DeskReach
             _banner?.Dispose()
             _banner = Nothing
             Dim s As HostSession = _engine.Session
-            If s Is Nothing Then Return
+            If s Is Nothing Then
+                _banner = BannerForm.Ended(_engine.LastEnd, _engine.LastName)
+                Return
+            End If
             _banner = New BannerForm(s.Peer.PeerName, (s.Permissions And Permission.Control) <> 0)
             AddHandler _banner.StopPressed, Sub() _engine.StopSession()
             _banner.Show()
