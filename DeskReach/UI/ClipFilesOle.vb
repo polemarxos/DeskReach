@@ -155,7 +155,6 @@ Namespace DeskReach
         End Function
 
         Public Sub GetData(ByRef f As FORMATETC, ByRef medium As STGMEDIUM) Implements ComData.GetData
-            Log.Write("DIAG GetData " & f.cfFormat & " " & f.lindex & " " & f.tymed.ToString())
             If f.cfFormat = CfList AndAlso (f.tymed And TYMED.TYMED_HGLOBAL) <> 0 Then
                 medium = Memory(Describe(_offer))
             ElseIf f.cfFormat = CfEffect AndAlso (f.tymed And TYMED.TYMED_HGLOBAL) <> 0 Then
@@ -217,7 +216,6 @@ Namespace DeskReach
             async = True
         End Sub
         Public Sub StartOperation(reserved As IntPtr) Implements IDataObjectAsyncCapability.StartOperation
-            Log.Write("DIAG start")
             _busy = True
         End Sub
         Public Sub InOperation(ByRef busy As Boolean) Implements IDataObjectAsyncCapability.InOperation
