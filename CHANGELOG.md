@@ -2,6 +2,7 @@
 
 ## 1.1.0
 - Smooth video with H.264, on the graphics card when possible; still parts and text stay sharp
+- Quicker screen capture through the graphics card, up to 60 pictures per second on fast PCs
 - View menu: turn H.264 on or off; the toolbar shows what is in use
 
 ## 1.0.0

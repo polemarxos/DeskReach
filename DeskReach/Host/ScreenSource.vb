@@ -148,6 +148,14 @@ Namespace DeskReach
                     End If
                     Select Case _fast.Take(f)
                         Case FastCapture.Outcome.NewPicture
+                            If _filled Is Nothing Then
+                                If IsBlack(f) AndAlso Not ClassicIsBlack(screen) Then
+                                    _fastFails = 5
+                                    Throw New NotSupportedException("It gives a black picture")
+                                End If
+                                If Not _told Then Log.Write("Reading the screen through the graphics card")
+                                _told = True
+                            End If
                             _filled = f
                             _fastFails = 0
                             Return True
@@ -165,6 +173,31 @@ Namespace DeskReach
                 End Try
                 Return False
             End SyncLock
+        End Function
+
+        Private _told As Boolean
+
+        Private Shared Function IsBlack(f As RawFrame) As Boolean
+            For i As Integer = 0 To f.Data.Length - 4 Step 4 * 37
+                If f.Data(i) > 8 OrElse f.Data(i + 1) > 8 OrElse f.Data(i + 2) > 8 Then Return False
+            Next
+            Return True
+        End Function
+
+        Private Shared Function ClassicIsBlack(s As ScreenInfo) As Boolean
+            Dim dc As IntPtr = Win32.GetDC(IntPtr.Zero)
+            Try
+                Using d As New DibSurface(s.W, s.H)
+                    If Not Win32.BitBlt(d.Dc, 0, 0, s.W, s.H, dc, s.X, s.Y, &HCC0020) Then Return True
+                    Win32.GdiFlush()
+                    Dim t As New RawFrame()
+                    t.Resize(s.W, s.H)
+                    Marshal.Copy(d.Bits, t.Data, 0, t.Data.Length)
+                    Return IsBlack(t)
+                End Using
+            Finally
+                Win32.ReleaseDC(IntPtr.Zero, dc)
+            End Try
         End Function
 
         Private Sub DropFast()
