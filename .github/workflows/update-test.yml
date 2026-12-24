@@ -10,6 +10,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -27,7 +28,9 @@ jobs:
           $want = gh release view -R $env:GITHUB_REPOSITORY --json tagName --jq .tagName
           $exe = Join-Path $pwd "old\DeskReach.exe"
           $before = (Get-Item $exe).VersionInfo.ProductVersion
-          $p = Start-Process $exe -ArgumentList "--self-update" -PassThru -Wait
+          $p = Start-Process $exe -ArgumentList "--self-update" -PassThru      # not -Wait: that also waits for the new copy
+          $null = $p.Handle
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "The update hangs" }
           "Exit code $($p.ExitCode), $before should become $want"
           Get-Content "$env:APPDATA\DeskReach\log.txt" -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "The update didn't start" }
@@ -44,6 +47,7 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
