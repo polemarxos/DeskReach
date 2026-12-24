@@ -216,6 +216,11 @@ Namespace DeskReach
             End Using
         End Sub
 
+        <DllImport("user32.dll", CharSet:=CharSet.Unicode)> Private Function FindWindowW(cls As String, title As String) As IntPtr
+        End Function
+        <DllImport("user32.dll")> Private Function PostMessageW(h As IntPtr, msg As Integer, w As IntPtr, l As IntPtr) As Boolean
+        End Function
+
         ''' <summary>Files copied here arrive as an offer over the line, go on the clipboard, and another program (the Windows shell) pastes them.</summary>
         Private Sub CheckPaste(engine As HostEngine, v As ViewerSession, folder As String)
             Dim from As String = Path.Combine(folder, "copied"), into As String = Path.Combine(folder, "pasted")
@@ -254,29 +259,36 @@ Namespace DeskReach
                 If offers <> 1 Then Throw New Exception("The copy went round: " & offers & " offers")
                 If bytes <> 0 Then Throw New Exception("Contents were sent before a paste")
                 Dim t0 As Long = Environment.TickCount64
-                Dim si As New ProcessStartInfo("powershell.exe") With {.UseShellExecute = False, .CreateNoWindow = True}
-                For Each a As String In {"-NoProfile", "-STA", "-Command", "(New-Object -ComObject Shell.Application).NameSpace('" & into & "').Self.InvokeVerb('Paste'); Start-Sleep 40"}
-                    si.ArgumentList.Add(a)
-                Next
-                Using p As Process = Process.Start(si)
-                    Dim same As Func(Of String, Boolean) = Function(name)
-                                                              Try
-                                                                  Return File.Exists(Path.Combine(into, name)) AndAlso File.ReadAllBytes(Path.Combine(from, name)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(into, name)))
-                                                              Catch ex As IOException
-                                                                  Return False
-                                                              End Try
-                                                          End Function
-                    Try
-                        PumpUntil(Function() same("big.bin"), "a big file is pasted by Windows", 40)
-                        Log.Write("Pasted after " & (Environment.TickCount64 - t0) & " ms")
-                        PumpUntil(Function() same("Φάκελος\α.txt") AndAlso same("Φάκελος\empty.txt") AndAlso Directory.Exists(Path.Combine(into, "Φάκελος", "άδειος")), "a folder is pasted with everything in it")
-                    Finally
-                        For Each e As String In Directory.GetFileSystemEntries(into, "*", SearchOption.AllDirectories)
-                            Log.Write("  pasted: " & Path.GetRelativePath(into, e))
-                        Next
-                        If Not p.HasExited Then p.Kill()
-                    End Try
-                End Using
+                Dim same As Func(Of String, Boolean) = Function(name)
+                                                          Try
+                                                              Return File.Exists(Path.Combine(into, name)) AndAlso File.ReadAllBytes(Path.Combine(from, name)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(into, name)))
+                                                          Catch ex As IOException
+                                                              Return False
+                                                          End Try
+                                                      End Function
+                Dim shell As Process = Process.Start(New ProcessStartInfo("explorer.exe", """" & into & """") With {.UseShellExecute = False})
+                Try
+                    Dim w As IntPtr = IntPtr.Zero
+                    PumpUntil(Function()
+                                  w = FindWindowW("CabinetWClass", Nothing)
+                                  Return w <> IntPtr.Zero
+                              End Function, "an Explorer window opens", 40)
+                    Pump(3000)
+                    Win32.SetForegroundWindow(w)
+                    Pump(1000)
+                    Dim key As Action(Of Keys, Integer, Boolean) = Sub(k, scan, down) v.SendInput(InputCodec.Key(k, scan, down, False))
+                    t0 = Environment.TickCount64
+                    key(Keys.LControlKey, &H1D, True) : key(Keys.V, &H2F, True) : key(Keys.V, &H2F, False) : key(Keys.LControlKey, &H1D, False)
+                    PumpUntil(Function() same("big.bin"), "Ctrl+V in Explorer pastes a big file", 40)
+                    Log.Write("Pasted after " & (Environment.TickCount64 - t0) & " ms")
+                    PumpUntil(Function() same("Φάκελος\α.txt") AndAlso same("Φάκελος\empty.txt") AndAlso Directory.Exists(Path.Combine(into, "Φάκελος", "άδειος")), "a folder is pasted with everything in it")
+                Finally
+                    Save(v.Decoder, Path.Combine(folder, "pasted.png"))
+                    For Each e As String In Directory.GetFileSystemEntries(into, "*", SearchOption.AllDirectories)
+                        Log.Write("  pasted: " & Path.GetRelativePath(into, e))
+                    Next
+                    PostMessageW(FindWindowW("CabinetWClass", Nothing), &H10, IntPtr.Zero, IntPtr.Zero)
+                End Try
                 If Math.Abs((File.GetLastWriteTimeUtc(Path.Combine(into, "big.bin")) - old).TotalSeconds) > 2 Then Log.Write("NOTE: the date of the pasted file is " & File.GetLastWriteTimeUtc(Path.Combine(into, "big.bin")))
             End Using
             there.Dispose() : shelf.Dispose()
