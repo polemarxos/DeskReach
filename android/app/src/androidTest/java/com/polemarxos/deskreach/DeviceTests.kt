@@ -130,7 +130,7 @@ class DeviceTests {
 
     // ---------- this phone helps a PC ----------
 
-    @Test fun d_helpsAPc() {
+    @Test fun da_helpsAPc() {
         val pc = args.getString("pc") ?: ""
         assumeTrue(pc != "")
         dev.executeShellCommand("pm grant ${ctx.packageName} android.permission.RECORD_AUDIO")
@@ -182,7 +182,7 @@ class DeviceTests {
         tell("DO host-end")
     }
 
-    @Test fun d2_theOtherPersonEndsIt() {
+    @Test fun dd_theOtherPersonEndsIt() {
         val pc = args.getString("pc") ?: ""
         assumeTrue(pc != "")
         Prefs.server = server

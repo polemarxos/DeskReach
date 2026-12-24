@@ -60,7 +60,7 @@ object Viewing {
             title = Prefs.devices.find { it.id == n }?.label ?: n
             connect(false, 0)
         }
-        c.startActivity(Intent(c, ViewerActivity::class.java))
+        c.startActivity(Intent(c, ViewerActivity::class.java).apply { if (c !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
     }
 
     fun retry() { ticket = null; connect(false, 0) }

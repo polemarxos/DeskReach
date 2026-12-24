@@ -158,8 +158,13 @@ if len(sys.argv) > 5:
     sh("shell", "am", "start", "-W", "-n", PKG + "/.MainActivity")
     time.sleep(8)
     shot("release")
-    sh("shell", "uiautomator", "dump", "/sdcard/d.xml")
-    ui = sh("shell", "cat", "/sdcard/d.xml").decode(errors="replace")
+    ui = ""
+    for _ in range(4):              # this tool sometimes fails on a slow emulator
+        sh("shell", "uiautomator", "dump", "/sdcard/d.xml")
+        ui = sh("shell", "cat", "/sdcard/d.xml").decode(errors="replace").replace("1234 5678", "")
+        if re.search(r"\d{4} \d{4}", ui):
+            break
+        time.sleep(4)
     if not re.search(r"\d{4} \d{4}", ui.replace("1234 5678", "")):
         bad.append("the release build doesn't show its address")
         print(sh("logcat", "-d", "-s", "AndroidRuntime:E").decode(errors="replace")[-3000:])
