@@ -134,12 +134,16 @@ class ViewerActivity : ComponentActivity() {
         } else BackHandler { if (Viewing.session == null) { Viewing.close(); finish() } else leaving = true }
         LaunchedEffect(session) { folder = null }
 
-        if (sheet == "chat") ModalBottomSheet({ sheet = "" }, containerColor = C.Surface) {
+        if (sheet == "chat") {
             LaunchedEffect(Viewing.chat.size) { Viewing.unread = 0 }
-            ChatPane(Viewing.chat, { Viewing.sendChat(it) }, Modifier.fillMaxWidth().height(420.dp))
+            BackHandler { sheet = "" }
+            Column(Modifier.fillMaxSize().background(C.Bg).safeDrawingPadding()) {
+                TopBar(Viewing.title, { sheet = "" })
+                ChatPane(Viewing.chat, { Viewing.sendChat(it) }, Modifier.weight(1f))
+            }
         }
         if (sheet == "more" && session != null) ModalBottomSheet({ sheet = "" }, containerColor = C.Surface) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 72.dp)) {
                 if (session.mayControl && !session.isPhone) {
                     Text(L("How touch works", "Πώς λειτουργεί η αφή"), color = C.Muted, style = MaterialTheme.typography.labelLarge)
                     fun set(v: Boolean) { touchpad = v; Prefs.touchpad = v; remote.touchpad = v }

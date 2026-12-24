@@ -141,7 +141,8 @@ class RemoteView(context: Context) : View(context) {
     // ---------- pointer ----------
 
     private fun sendMove() = send(InputStep.move((px * 65535).toInt(), (py * 65535).toInt()))
-    private fun click(button: Int) { send(InputStep.button(button, true)); send(InputStep.button(button, false)) }
+    /** Always where the pointer is shown, also when it has not moved yet. */
+    private fun click(button: Int) { sendMove(); send(InputStep.button(button, true)); send(InputStep.button(button, false)) }
 
     private fun pointAt(x: Float, y: Float): Boolean {
         val b = sink?.bitmap ?: return false
@@ -214,7 +215,7 @@ class RemoteView(context: Context) : View(context) {
                 if (phone) {
                     if (pointAt(e.x, e.y)) { sendMove(); hold(true) }
                 } else {
-                    if (touchpad && e.eventTime - lastTapAt < 260 && hypot(e.x - lastTapX, e.y - lastTapY) < 60 * dp) hold(true)      // tap, then drag
+                    if (touchpad && e.eventTime - lastTapAt < 260 && hypot(e.x - lastTapX, e.y - lastTapY) < 60 * dp) { sendMove(); hold(true) }      // tap, then drag
                     postDelayed(longPress, 480)
                 }
             }
