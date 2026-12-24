@@ -153,8 +153,8 @@ Namespace DeskReach
 
             ' another PC
             Dim other As New Card() With {.Bounds = New Rectangle(440, 68, 400, 432)}
-            Put(other, Theme.MakeLabel(L("Help another PC", "Βοήθησε άλλο PC"), font:=Theme.TitleFont), 22, 18)
-            Put(other, Theme.MakeLabel(L("Address of the other PC", "Διεύθυνση του άλλου PC"), muted:=True), 22, 52)
+            Put(other, Theme.MakeLabel(L("Help another device", "Βοήθησε άλλη συσκευή"), font:=Theme.TitleFont), 22, 18)
+            Put(other, Theme.MakeLabel(L("Address of the PC or phone", "Διεύθυνση του PC ή του κινητού"), muted:=True), 22, 52)
             _target.Bounds = New Rectangle(22, 84, 226, 38) : other.Controls.Add(_target)
             _connect.Text = L("Connect", "Σύνδεση")
             _connect.Location = New Point(258, 84) : other.Controls.Add(_connect)
@@ -308,7 +308,7 @@ Namespace DeskReach
         Private Sub RenamePc()
             Dim p As SavedPc = TryCast(_list.SelectedItem, SavedPc)
             If p Is Nothing Then Return
-            Dim n As String = TextDialog.Ask(Me, L("Name of this PC", "Όνομα αυτού του PC"), p.Label)
+            Dim n As String = TextDialog.Ask(Me, L("Name of this device", "Όνομα της συσκευής"), p.Label)
             If n Is Nothing Then Return
             p.Label = n
             AppSettings.Current.Save()

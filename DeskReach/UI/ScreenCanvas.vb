@@ -31,6 +31,8 @@ Namespace DeskReach
         Public Property Fit As Boolean = True
         ''' <summary>Windows key, Alt+Tab and the like go to the other PC too (full screen).</summary>
         Public Property TakeAllKeys As Boolean
+        ''' <summary>The other side is a phone: letters go as text, special keys one by one, no keyboard hook.</summary>
+        Public Property Phone As Boolean
         ''' <summary>Ctrl+Alt+Home.</summary>
         Public Event LeaveFullScreen()
 
@@ -237,6 +239,7 @@ Namespace DeskReach
             MyBase.OnMouseUp(e)
         End Sub
         Protected Overrides Sub OnMouseWheel(e As MouseEventArgs)
+            If Phone Then MoveTo(e.Location)
             Send(InputCodec.Wheel(e.Delta, False))
             Dim h As HandledMouseEventArgs = TryCast(e, HandledMouseEventArgs)
             If h IsNot Nothing Then h.Handled = CanControl
@@ -255,7 +258,7 @@ Namespace DeskReach
         ' ---------- keyboard ----------
 
         Protected Overrides Sub OnGotFocus(e As EventArgs)
-            If _hook = IntPtr.Zero Then _hook = Win32.SetWindowsHookEx(13, _hookProc, Win32.GetModuleHandle(Nothing), 0)
+            If _hook = IntPtr.Zero AndAlso Not Phone Then _hook = Win32.SetWindowsHookEx(13, _hookProc, Win32.GetModuleHandle(Nothing), 0)
             MyBase.OnGotFocus(e)
         End Sub
 
@@ -310,6 +313,58 @@ Namespace DeskReach
             Send(InputCodec.Key(vk, scan, down, ext))
             ' Windows here must still know which of these are held, for the checks above
             Return Not (vk = Keys.LControlKey OrElse vk = Keys.RControlKey OrElse vk = Keys.LShiftKey OrElse vk = Keys.RShiftKey OrElse vk = Keys.LMenu OrElse vk = Keys.RMenu)
+        End Function
+
+        Protected Overrides Sub OnKeyDown(e As KeyEventArgs)
+            If Phone AndAlso CanControl Then
+                If e.KeyCode = Keys.Home AndAlso e.Control AndAlso e.Alt Then
+                    RaiseEvent LeaveFullScreen()
+                ElseIf e.KeyCode = Keys.V AndAlso e.Control AndAlso Not e.Alt Then
+                    Paste()
+                    e.SuppressKeyPress = True
+                Else
+                    Select Case e.KeyCode
+                        Case Keys.Back, Keys.Delete, Keys.Enter, Keys.Tab, Keys.Escape, Keys.Left, Keys.Right, Keys.Up, Keys.Down, Keys.Home, Keys.End, Keys.PageUp, Keys.PageDown
+                            Send(InputCodec.Key(e.KeyValue, 0, True, False))
+                            Send(InputCodec.Key(e.KeyValue, 0, False, False))
+                    End Select
+                End If
+            End If
+            MyBase.OnKeyDown(e)
+        End Sub
+
+        Protected Overrides Sub OnKeyPress(e As KeyPressEventArgs)
+            If Phone AndAlso AscW(e.KeyChar) >= 32 AndAlso AscW(e.KeyChar) <> 127 Then Send(InputCodec.Character(e.KeyChar))
+            MyBase.OnKeyPress(e)
+        End Sub
+
+        ''' <summary>Ctrl+V types this PC's clipboard text on the phone.</summary>
+        Private Sub Paste()
+            Dim t As String = ""
+            Try
+                t = Clipboard.GetText()
+            Catch ex As Exception
+                Log.Write("Reading the clipboard failed", ex)
+            End Try
+            For Each ch As Char In If(t.Length > 2000, t.Substring(0, 2000), t).Replace(vbCrLf, vbLf)
+                If ch = vbLf(0) Then
+                    Send(InputCodec.Key(13, 0, True, False)) : Send(InputCodec.Key(13, 0, False, False))
+                ElseIf AscW(ch) >= 32 Then
+                    Send(InputCodec.Character(ch))
+                End If
+            Next
+        End Sub
+
+        ''' <summary>For the self check: as if these were typed.</summary>
+        Public Sub TestKeys(text As String, key As Keys)
+            For Each ch As Char In text
+                OnKeyPress(New KeyPressEventArgs(ch))
+            Next
+            OnKeyDown(New KeyEventArgs(key))
+        End Sub
+
+        Protected Overrides Function IsInputChar(c As Char) As Boolean
+            Return True
         End Function
 
         Protected Overrides Function ProcessDialogKey(keyData As Keys) As Boolean

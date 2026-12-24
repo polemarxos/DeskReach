@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+- DeskReach for Android: help a PC or another phone from your phone, or let someone help you on your phone
+- On Android: touchpad or direct touch, zoom, keyboard with Ctrl, Alt, Win and F keys, files both ways, the PC's sound, chat, voice and shared clipboard
+- Control an Android phone from Windows: mouse as finger, typing in any language, Back, Home and Recent apps buttons, Ctrl+V types the PC's clipboard
+- Letters typed on a phone arrive right whatever keyboard language the PC has
+
 ## 1.1.0
 - Smooth video with H.264, on the graphics card when possible; still parts and text stay sharp
 - Quicker screen capture through the graphics card, up to 60 pictures per second on fast PCs

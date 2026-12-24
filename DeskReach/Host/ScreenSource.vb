@@ -7,6 +7,7 @@ Imports System.IO
 Imports System.Runtime.InteropServices
 Imports System.Text
 Imports System.Threading
+Imports System.Windows.Forms
 
 Namespace DeskReach
 
@@ -370,6 +371,21 @@ Namespace DeskReach
                     i.Key.Flags = If((c And 2) <> 0, 1, 0) Or If(down, 0, 2)
                     ' by position on the keyboard: this PC's own layout and language decide the letter
                     If b <> 0 Then i.Key.Flags = i.Key.Flags Or 8
+                Case InputCodec.OpChar
+                    ' text from a phone keyboard: the letter itself, in any language
+                    If a = 10 OrElse a = 13 Then
+                        Inject(s, InputCodec.Key(Keys.Return, &H1C, True, False))
+                        Inject(s, InputCodec.Key(Keys.Return, &H1C, False, False))
+                        Return
+                    End If
+                    If a < 32 Then Return
+                    i.Type = 1
+                    i.Key.Scan = CUShort(a)
+                    i.Key.Flags = 4
+                    Win32.SendInput(1, {i}, Marshal.SizeOf(Of Win32.INPUT)())
+                    i.Key.Flags = 4 Or 2
+                Case Else
+                    Return
             End Select
             If Win32.SendInput(1, {i}, Marshal.SizeOf(Of Win32.INPUT)()) <> 1 Then Log.Write("Windows refused an input (" & Marshal.GetLastWin32Error() & ")")
         End Sub

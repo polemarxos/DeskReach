@@ -5,3 +5,10 @@ publish/
 *.user
 .vs/
 TestResults/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/
+android/interop/bin/
+android/interop/obj/

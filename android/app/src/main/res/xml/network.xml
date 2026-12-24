@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- http:// is allowed for routers (UPnP) and for your own meeting point without a certificate; every message is encrypted by the app -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

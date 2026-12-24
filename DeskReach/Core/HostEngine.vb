@@ -61,6 +61,10 @@ Namespace DeskReach
     ''' <summary>One step of mouse or keyboard input, as sent on the line.</summary>
     Public Module InputCodec
         Public Const OpMove As Byte = 1, OpButton As Byte = 2, OpWheel As Byte = 3, OpKey As Byte = 4
+        ''' <summary>A letter as text, whatever keyboard language the other side has.</summary>
+        Public Const OpChar As Byte = 5
+        ''' <summary>Phone buttons: 1 back, 2 home, 3 recent apps, 4 notifications.</summary>
+        Public Const OpPhone As Byte = 6
 
         ''' <summary>x and y from 0 to 65535 across the shown screen.</summary>
         Public Function Move(x As Integer, y As Integer) As Byte()
@@ -75,6 +79,13 @@ Namespace DeskReach
         End Function
         Public Function Key(vk As Integer, scan As Integer, down As Boolean, extended As Boolean) As Byte()
             Return Make(OpKey, vk, scan, If(down, 1, 0) Or If(extended, 2, 0))
+        End Function
+
+        Public Function Character(ch As Char) As Byte()
+            Return Make(OpChar, AscW(ch), 0, 0)
+        End Function
+        Public Function Phone(action As Integer) As Byte()
+            Return Make(OpPhone, action, 0, 0)
         End Function
 
         Private Function Make(op As Byte, a As Integer, b As Integer, c As Integer) As Byte()
@@ -92,7 +103,7 @@ Namespace DeskReach
             a = BinaryPrimitives.ReadUInt16LittleEndian(m.AsSpan(1, 2))
             b = BinaryPrimitives.ReadUInt16LittleEndian(m.AsSpan(3, 2))
             c = BinaryPrimitives.ReadUInt16LittleEndian(m.AsSpan(5, 2))
-            Return op >= OpMove AndAlso op <= OpKey
+            Return op >= OpMove AndAlso op <= OpPhone
         End Function
     End Module
 
@@ -132,6 +143,8 @@ Namespace DeskReach
             _identity = identity : _access = access : _name = name : _screen = screen : _prompt = prompt : _actions = actions
         End Sub
 
+        ''' <summary>Only the screenshots change this.</summary>
+        Public Property Platform As String = "windows"
         Public ReadOnly Property Id As String
             Get
                 Return _identity.Id
@@ -347,6 +360,7 @@ Namespace DeskReach
                     g("perm") = CInt(perms)
                     g("admin") = _actions.Available
                     g("comp") = CompanionPresent
+                    g("platform") = Platform
                     g("ticket") = Convert.ToBase64String(_access.NewTicket(peer.PeerId, perms, 300))
                     Await peer.WriteJsonAsync(g, ct)
                     If pendingRead Is Nothing Then pendingRead = peer.ReadJsonAsync(ct)

@@ -38,6 +38,8 @@ Namespace DeskReach
         ''' <summary>Tests: this PC only, and which paths to use.</summary>
         Public Shared Property LocalOnly As Boolean
         Public Shared Property UseTcp As Boolean = True
+        ''' <summary>Tests: the name this PC has for the other side (an emulator sees it as 10.0.2.2).</summary>
+        Public Shared Property LocalName As IPAddress = IPAddress.Loopback
 
         Public Shared Async Function OpenAsync(ct As CancellationToken) As Task(Of Endpoints)
             Dim e As New Endpoints()
@@ -62,7 +64,7 @@ Namespace DeskReach
             End If
             e.UdpSocket = NetUtil.NewUdp()
             Dim udpPort As Integer = CType(e.UdpSocket.Client.LocalEndPoint, IPEndPoint).Port
-            Dim addrs As List(Of IPAddress) = If(LocalOnly, New List(Of IPAddress) From {IPAddress.Loopback}, NetUtil.LocalAddresses())
+            Dim addrs As List(Of IPAddress) = If(LocalOnly, New List(Of IPAddress) From {LocalName}, NetUtil.LocalAddresses())
             For Each a As IPAddress In addrs
                 If UseTcp Then e.Tcp.Add(NetUtil.FormatEndpoint(New IPEndPoint(a, e.Port)))
                 If a.AddressFamily = AddressFamily.InterNetwork Then e.Udp.Add(NetUtil.FormatEndpoint(New IPEndPoint(a, udpPort)))

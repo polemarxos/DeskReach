@@ -23,6 +23,8 @@ Namespace DeskReach
         Public ReadOnly Property Permissions As Permission
         ''' <summary>The other PC has admin support (administrator windows, Ctrl+Alt+Del, restart).</summary>
         Public ReadOnly Property Admin As Boolean
+        ''' <summary>The other device is a phone or tablet.</summary>
+        Public ReadOnly Property IsPhone As Boolean
         Public Property CompanionPresent As Boolean
         ''' <summary>Lets this PC back in once, after a dropped line.</summary>
         Public ReadOnly Property Ticket As Byte()
@@ -49,6 +51,7 @@ Namespace DeskReach
             Permissions = CType(CInt(Json.Int(granted, "perm")), Permission)
             Admin = Json.Bool(granted, "admin")
             CompanionPresent = Json.Bool(granted, "comp")
+            IsPhone = Json.Str(granted, "platform") = "android"
             Ticket = Convert.FromBase64String(Json.Str(granted, "ticket"))
         End Sub
 

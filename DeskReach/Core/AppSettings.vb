@@ -93,13 +93,13 @@ Namespace DeskReach
         ''' <summary>A connection error in words for the user.</summary>
         Public Function Explain(code As String, fallback As String, Optional wait As Integer = 0) As String
             Select Case code
-                Case "offline" : Return L("The other PC didn't answer. Check the address, and that DeskReach is open there and shows ""Ready"".", "Το άλλο PC δεν απάντησε. Έλεγξε τη διεύθυνση και ότι εκεί το DeskReach είναι ανοιχτό και γράφει «Έτοιμο».")
-                Case "blocked" : Return L("The other PC was found, but the two networks don't allow a direct connection. Try from another network (not mobile data), or turn on UPnP in one of the routers.", "Το άλλο PC βρέθηκε, αλλά τα δύο δίκτυα δεν επιτρέπουν απευθείας σύνδεση. Δοκίμασε από άλλο δίκτυο (όχι δεδομένα κινητού) ή άνοιξε το UPnP σε ένα από τα δύο router.")
+                Case "offline" : Return L("The other device didn't answer. Check the address, and that DeskReach is open there and shows ""Ready"".", "Η άλλη συσκευή δεν απάντησε. Έλεγξε τη διεύθυνση και ότι εκεί το DeskReach είναι ανοιχτό και γράφει «Έτοιμο».")
+                Case "blocked" : Return L("The other device was found, but the two networks don't allow a direct connection. Try from another network (not mobile data), or turn on UPnP in one of the routers.", "Η άλλη συσκευή βρέθηκε, αλλά τα δύο δίκτυα δεν επιτρέπουν απευθείας σύνδεση. Δοκίμασε από άλλο δίκτυο (όχι δεδομένα κινητού) ή άνοιξε το UPnP σε ένα από τα δύο router.")
                 Case "server" : Return L("The meeting point can't be reached. Check the internet connection.", "Δεν υπάρχει επικοινωνία με το σημείο συνάντησης. Έλεγξε τη σύνδεση στο ίντερνετ.")
-                Case "identity" : Return L("A different PC answered for this address, so the connection was stopped for your safety.", "Για αυτή τη διεύθυνση απάντησε άλλο PC, οπότε η σύνδεση σταμάτησε για την ασφάλειά σου.")
+                Case "identity" : Return L("A different device answered for this address, so the connection was stopped for your safety.", "Για αυτή τη διεύθυνση απάντησε άλλη συσκευή, οπότε η σύνδεση σταμάτησε για την ασφάλειά σου.")
                 Case "refused" : Return L("The other person refused the connection, or didn't answer.", "Ο άλλος αρνήθηκε τη σύνδεση ή δεν απάντησε.")
-                Case "busy" : Return L("Someone else is connected to that PC now.", "Κάποιος άλλος είναι συνδεδεμένος τώρα σε εκείνο το PC.")
-                Case "quiet" : Return L("That PC doesn't accept requests for a few minutes, because several were refused.", "Εκείνο το PC δεν δέχεται αιτήματα για λίγα λεπτά, γιατί απορρίφθηκαν αρκετά.")
+                Case "busy" : Return L("Someone else is connected to that device now.", "Κάποιος άλλος είναι συνδεδεμένος τώρα σε εκείνη τη συσκευή.")
+                Case "quiet" : Return L("That device doesn't accept requests for a few minutes, because several were refused.", "Εκείνη η συσκευή δεν δέχεται αιτήματα για λίγα λεπτά, γιατί απορρίφθηκαν αρκετά.")
                 Case "locked" : Return L("Too many wrong passwords. Try again later.", "Πολλοί λάθος κωδικοί. Δοκίμασε ξανά αργότερα.")
                 Case "password" : Return L("Wrong password.", "Λάθος κωδικός.")
                 Case Else : Return fallback

@@ -1,0 +1,4 @@
+<resources>
+    <string name="touch_service">Χειρισμός αφής DeskReach</string>
+    <string name="touch_service_text">Επιτρέπει σε όποιον έχεις αποδεχτεί στο DeskReach να πατά, να σύρει και να γράφει σε αυτό το κινητό, μόνο όσο είναι συνδεδεμένος. Το DeskReach δεν διαβάζει τίποτα από την οθόνη με αυτό, εκτός από το πεδίο όπου γράφει σε παλιότερα Android.</string>
+</resources>

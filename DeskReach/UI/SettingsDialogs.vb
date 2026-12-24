@@ -108,17 +108,17 @@ Namespace DeskReach
             incoming.Enabled = Not usesService
             Dim tray As CheckBox = box(L("Closing the window keeps DeskReach next to the clock", "Το κλείσιμο το αφήνει δίπλα στο ρολόι"), s.CloseToTray)
             Dim auto As CheckBox = box(L("Start with Windows", "Εκκίνηση μαζί με τα Windows"), StartsWithWindows())
-            Dim clip As CheckBox = box(L("Same clipboard on both PCs while I help", "Κοινό πρόχειρο όσο βοηθάω"), s.SyncClipboard)
+            Dim clip As CheckBox = box(L("Same clipboard on both sides while I help", "Κοινό πρόχειρο όσο βοηθάω"), s.SyncClipboard)
             Dim upd As CheckBox = box(L("Look for new versions", "Έλεγχος για νέες εκδόσεις"), s.CheckUpdates)
 
             y += 10
-            Place(Theme.MakeLabel(L("Meeting point (the same on both PCs)", "Σημείο συνάντησης (ίδιο και στα δύο PC)")), 0, y)
+            Place(Theme.MakeLabel(L("Meeting point (the same on both devices)", "Σημείο συνάντησης (ίδιο και στις δύο συσκευές)")), 0, y)
             Dim server As New TextBox() With {.Text = s.SignalServer}
             Theme.StyleInput(server)
             Place(server, 0, y + 22, 350)
             Dim test As FlatButton = Place(New FlatButton() With {.Text = L("Test", "Δοκιμή"), .Size = New Size(110, 28)}, 362, y + 21)
             Dim note As New Label() With {.AutoSize = False, .Size = New Size(ContentWidth, 62), .ForeColor = Theme.Muted, .BackColor = Color.Transparent, .Font = Theme.SmallFont,
-                .Text = L("An ntfy server where the two PCs find each other. It only passes a few encrypted messages; the screen and files never go through it.",
+                .Text = L("An ntfy server where the two devices find each other. It only passes a few encrypted messages; the screen and files never go through it.",
                           "Διακομιστής ntfy όπου βρίσκονται τα δύο PC. Περνούν μόνο λίγα κρυπτογραφημένα μηνύματα· η οθόνη και τα αρχεία δεν περνούν ποτέ από εκεί.")}
             Place(note, 0, y + 56)
             AddHandler test.Click, Async Sub()

@@ -71,6 +71,64 @@ Namespace DeskReach
             End Try
         End Function
 
+        ''' <summary>H.264 between Windows and Android: writes a stream for the Android test, and reads the one Android made (tests\samples).</summary>
+        Private Sub CheckSamples(folder As String)
+            Dim make As Func(Of Integer, RawFrame) =
+                Function(n)
+                    Dim f As New RawFrame()
+                    f.Resize(640, 480)
+                    For y As Integer = 0 To 479
+                        For x As Integer = 0 To 639
+                            Dim o As Integer = (y * 640 + x) * 4
+                            Dim square As Boolean = y >= 200 AndAlso y < 264 AndAlso x >= n * 32 AndAlso x < n * 32 + 64
+                            f.Data(o) = CByte(If(square, 40, 200 - n * 10))
+                            f.Data(o + 1) = CByte(If(square, 60, 100))
+                            f.Data(o + 2) = CByte(If(square, 230, 40 + n * 10))
+                            f.Data(o + 3) = 255
+                        Next
+                    Next
+                    Return f
+                End Function
+            Using e As IVideoEncoder = WindowsH264Encoder.Create(640, 480)
+                If e Is Nothing Then
+                    Log.Write("No H.264 encoder here")
+                Else
+                    Using w As New BinaryWriter(File.Create(Path.Combine(folder, "windows-h264.bin")))
+                        For i As Integer = 0 To 13
+                            Dim p As New Nv12Picture(640, 480)
+                            p.FromBgra(make(i), 0, 0, 640, 480)
+                            For Each r In e.Encode(p, i, 4000000)
+                                w.Write(r.FrameId) : w.Write(r.Data.Length) : w.Write(r.Data)
+                            Next
+                            Thread.Sleep(30)
+                        Next
+                    End Using
+                End If
+            End Using
+            Dim sample As String = Environment.GetEnvironmentVariable("DR_ANDROID_SAMPLE")
+            If String.IsNullOrEmpty(sample) OrElse Not File.Exists(sample) Then Return
+            Dim last As Integer = -1
+            Using d As New WindowsH264Decoder(), r As New BinaryReader(File.OpenRead(sample))
+                While r.BaseStream.Position < r.BaseStream.Length
+                    Dim id As Integer = r.ReadInt32()
+                    For Each g In d.Decode(r.ReadBytes(r.ReadInt32()), id)
+                        Dim got As New RawFrame(), want As RawFrame = make(g.FrameId)
+                        got.Resize(640, 480)
+                        g.Picture.ToBgra(got, 0, 0, 640, 480)
+                        For Each at As Point In {New Point(600, 400), New Point(g.FrameId * 32 + 32, 232)}
+                            For c As Integer = 0 To 2
+                                Dim o As Integer = (at.Y * 640 + at.X) * 4 + c
+                                If Math.Abs(CInt(got.Data(o)) - want.Data(o)) > 30 Then Throw New Exception("Android's H.264 has wrong colours in picture " & g.FrameId & ": " & got.Data(o) & " instead of " & want.Data(o))
+                            Next
+                        Next
+                        last = g.FrameId
+                    Next
+                End While
+            End Using
+            If last < 9 Then Throw New Exception("Android's H.264 stops at picture " & last)
+            Log.Write("OK: H.264 from Android, up to picture " & last)
+        End Sub
+
         Private Sub Save(d As ScreenDecoder, file As String)
             SyncLock d.Gate
                 Using bmp As New Bitmap(d.Frame.Width, d.Frame.Height, PixelFormat.Format32bppRgb)
@@ -84,6 +142,7 @@ Namespace DeskReach
 
         ''' <summary>Real screen, pointer, mouse and keyboard through a real connection.</summary>
         Private Sub CheckApp(folder As String)
+            CheckSamples(folder)
             Dim store As New AccessStore()
             Using src As New WindowsScreenSource(False), engine As New HostEngine(store.LoadIdentity(), store, "Host", src, New YesPrompt(), New NoActions()) With {.CompanionPresent = True},
                   f As New Form() With {.Text = "Check", .StartPosition = FormStartPosition.Manual, .Bounds = New Rectangle(100, 100, 500, 300), .TopMost = True, .BackColor = Color.Lime}
@@ -126,6 +185,8 @@ Namespace DeskReach
                 v.SendInput(InputCodec.Key(Keys.LShiftKey, &H2A, False, False))
                 v.SendInput(InputCodec.Key(Keys.B, &H30, True, False)) : v.SendInput(InputCodec.Key(Keys.B, &H30, False, False))
                 PumpUntil(Function() box.Text = "Ab", "typing with Shift")
+                v.SendInput(InputCodec.Character("Ω"c))
+                PumpUntil(Function() box.Text = "AbΩ", "a letter as text, as phones send it")
                 ' H.264: a large moving picture, then still again
                 CheckVideo(f, v, folder, scr)
                 ' speed: something that moves all the time
@@ -402,6 +463,27 @@ Namespace DeskReach
                         End Using
                     End Using
                 End Using
+
+                ' the same with a phone on the other side
+                Dim phone As New DrawnScreen(True)
+                Using engine As New HostEngine(store.LoadIdentity(), store, "Galaxy S25", phone, New YesPrompt(), New NoActions()) With {.CompanionPresent = True, .Platform = "android"}
+                    Dim v As ViewerSession = Pair(engine, host.Me_, New Credential())
+                    Using f As New ViewerForm("H3R-T9C-VAB", host.Me_) With {.Demo = True}
+                        f.StartPosition = FormStartPosition.Manual
+                        f.Location = New Point(0, 0)
+                        f.Show()
+                        f.Connected(v)
+                        v.Start()
+                        PumpUntil(Function() f.Canvas.RemoteSize.Width > 0, "the viewer shows the phone")
+                        Pump(1500)
+                        Save(f, d, "11-viewer-phone")
+                        phone.Inputs.Clear()
+                        f.Canvas.TestKeys("Ωa", Keys.Back)
+                        PumpUntil(Function() phone.Inputs.Count >= 4, "typing reaches the phone")
+                        Dim got As String = String.Join(" ", phone.Inputs.Select(Function(b) Convert.ToHexString(b)))
+                        If Not got.StartsWith("05A9030000", StringComparison.Ordinal) OrElse Not got.Contains(" 0561000000") OrElse Not got.Contains(" 0408000000") Then Throw New Exception("Wrong keys for the phone: " & got)
+                    End Using
+                End Using
             Next
             Return 0
         End Function
@@ -410,8 +492,13 @@ Namespace DeskReach
         Private Class DrawnScreen
             Implements IScreenSource
             Private ReadOnly _f As New RawFrame()
+            Public ReadOnly Inputs As New List(Of Byte())
 
-            Public Sub New()
+            Public Sub New(Optional phone As Boolean = False)
+                If phone Then
+                    DrawPhone()
+                    Return
+                End If
                 Using b As New Bitmap(1600, 900, PixelFormat.Format32bppRgb)
                     Using g As Graphics = Graphics.FromImage(b)
                         g.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
@@ -440,11 +527,33 @@ Namespace DeskReach
                     b.UnlockBits(d)
                 End Using
             End Sub
+            Private Sub DrawPhone()
+                Using b As New Bitmap(540, 1200, PixelFormat.Format32bppRgb)
+                    Using g As Graphics = Graphics.FromImage(b), t As New Font("Segoe UI", 15), big As New Font("Segoe UI Semibold", 26)
+                        g.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
+                        g.TextRenderingHint = Drawing.Text.TextRenderingHint.AntiAlias
+                        g.Clear(Color.FromArgb(241, 245, 249))
+                        g.DrawString("18:42", t, Brushes.Black, 24, 12)
+                        g.DrawString("Settings", big, Brushes.Black, 24, 90)
+                        Dim y As Integer = 190
+                        For Each line As String In {"Wi-Fi", "Bluetooth", "Notifications", "Display", "Sound", "Battery", "Privacy"}
+                            g.FillRectangle(Brushes.White, 20, y, 500, 96)
+                            g.FillEllipse(New SolidBrush(Color.FromArgb(37, 99, 235)), 40, y + 26, 44, 44)
+                            g.DrawString(line, t, Brushes.Black, 106, y + 32)
+                            y += 108
+                        Next
+                    End Using
+                    _f.Resize(540, 1200)
+                    Dim d As BitmapData = b.LockBits(New Rectangle(0, 0, 540, 1200), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb)
+                    Marshal.Copy(d.Scan0, _f.Data, 0, _f.Data.Length)
+                    b.UnlockBits(d)
+                End Using
+            End Sub
             Public Function Screens() As List(Of ScreenInfo) Implements IScreenSource.Screens
-                Return New List(Of ScreenInfo) From {New ScreenInfo With {.Name = "1", .W = 1600, .H = 900, .Primary = True}}
+                Return New List(Of ScreenInfo) From {New ScreenInfo With {.Name = "1", .W = _f.Width, .H = _f.Height, .Primary = True}}
             End Function
             Public Function Capture(screen As ScreenInfo, f As RawFrame) As Boolean Implements IScreenSource.Capture
-                f.Resize(1600, 900)
+                f.Resize(_f.Width, _f.Height)
                 Buffer.BlockCopy(_f.Data, 0, f.Data, 0, f.Data.Length)
                 Return True
             End Function
@@ -455,6 +564,7 @@ Namespace DeskReach
                 Return Nothing
             End Function
             Public Sub Input(screen As ScreenInfo, data As Byte()) Implements IScreenSource.Input
+                Inputs.Add(data)
             End Sub
             Public Sub ReleaseAll() Implements IScreenSource.ReleaseAll
             End Sub

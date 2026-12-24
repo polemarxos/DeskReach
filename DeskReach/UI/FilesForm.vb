@@ -174,7 +174,7 @@ Namespace DeskReach
                                       End Sub
             AddHandler mk.Click, Async Sub()
                                      If _remote.Folder Is Nothing OrElse _remote.Folder.Path = "" Then
-                                         Say(L("Open a folder of the other PC first.", "Άνοιξε πρώτα έναν φάκελο στο άλλο PC."), True)
+                                         Say(L("Open a folder of the other device first.", "Άνοιξε πρώτα έναν φάκελο στην άλλη συσκευή."), True)
                                          Return
                                      End If
                                      Dim n As String = TextDialog.Ask(Me, L("New folder", "Νέος φάκελος"), "")

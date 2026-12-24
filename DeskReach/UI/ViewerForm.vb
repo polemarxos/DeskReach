@@ -27,7 +27,7 @@ Namespace DeskReach
         Private ReadOnly _status As New Label() With {.AutoSize = True, .ForeColor = Theme.Muted, .Font = Theme.SmallFont, .Margin = New Padding(10, 10, 4, 0)}
         Private ReadOnly _timer As New System.Windows.Forms.Timer() With {.Interval = 1000}
         Private ReadOnly _edge As New System.Windows.Forms.Timer() With {.Interval = 150}
-        Private ReadOnly _bScreen, _bView, _bFull, _bFiles, _bChat, _bSound, _bMic, _bMore, _bEnd As FlatButton
+        Private ReadOnly _bScreen, _bView, _bFull, _bFiles, _bChat, _bSound, _bMic, _bMore, _bEnd, _bBack, _bHome, _bRecent As FlatButton
         Private _session As ViewerSession
         Private _cts As New CancellationTokenSource()
         Private _files As FileAgent
@@ -57,6 +57,9 @@ Namespace DeskReach
             MinimumSize = New Size(640, 420)
             KeyPreview = False
 
+            _bBack = Button(Theme.IcoBack, L("Back", "Πίσω"), 84)
+            _bHome = Button(Theme.IcoHome, L("Home", "Αρχική"), 92)
+            _bRecent = Button(Theme.IcoRecent, L("Recent", "Πρόσφατα"), 112)
             _bScreen = Button(Theme.IcoMonitor, L("Screen 1", "Οθόνη 1"), 112)
             _bView = Button(Theme.IcoSettings, L("View", "Προβολή"), 104)
             _bFull = Button(Theme.IcoFullScreen, L("Full screen", "Πλήρης οθόνη"), 134)
@@ -80,6 +83,10 @@ Namespace DeskReach
 
             AddHandler _message.Resize, Sub() _retry.Location = New Point((_message.Width - _retry.Width) \ 2, _message.Height \ 2 + Theme.Px(Me, 90))
             AddHandler _retry.Click, Sub() Begin(False)
+            AddHandler _bBack.Click, Sub() PhoneButton(1)
+            AddHandler _bHome.Click, Sub() PhoneButton(2)
+            AddHandler _bRecent.Click, Sub() PhoneButton(3)
+            ShowPhone(False)
             AddHandler _bScreen.Click, Sub() PickScreen()
             AddHandler _bView.Click, Sub() ViewMenu()
             AddHandler _bFull.Click, Sub() SetFull(Not _full)
@@ -120,6 +127,18 @@ Namespace DeskReach
             Enable(False)
         End Sub
 
+        ''' <summary>A phone has Back, Home and Recent apps instead of screens and sound.</summary>
+        Private Sub ShowPhone(v As Boolean)
+            _bBack.Visible = v : _bHome.Visible = v : _bRecent.Visible = v
+            _bScreen.Visible = Not v : _bSound.Visible = Not v
+            Canvas.Phone = v
+        End Sub
+
+        Private Sub PhoneButton(n As Integer)
+            _session?.SendInput(InputCodec.Phone(n))
+            Canvas.Focus()
+        End Sub
+
         Private Function Button(glyph As String, text As String, w As Integer) As FlatButton
             Dim b As New FlatButton() With {.Glyph = glyph, .Text = text, .Size = New Size(w, 34), .Margin = New Padding(2), .Kind = ButtonStyle.Ghost}
             _bar.Controls.Add(b)
@@ -136,6 +155,7 @@ Namespace DeskReach
             Dim p As Permission = If(_session Is Nothing, Permission.None, _session.Permissions)
             Dim comp As Boolean = v AndAlso _session IsNot Nothing AndAlso _session.CompanionPresent
             _bScreen.Enabled = v : _bView.Enabled = v : _bFull.Enabled = v : _bMore.Enabled = v
+            _bBack.Enabled = v AndAlso Canvas.CanControl : _bHome.Enabled = _bBack.Enabled : _bRecent.Enabled = _bBack.Enabled
             _bFiles.Enabled = comp AndAlso (p And Permission.Files) <> 0
             _bSound.Enabled = comp AndAlso (p And Permission.Sound) <> 0
             _bChat.Enabled = comp : _bMic.Enabled = comp
@@ -199,10 +219,10 @@ Namespace DeskReach
 
         Private Shared Function StepText(p As String) As String
             Select Case p
-                Case "prepare", "search" : Return L("Looking for the other PC...", "Αναζήτηση του άλλου PC...")
+                Case "prepare", "search" : Return L("Looking for the other device...", "Αναζήτηση της άλλης συσκευής...")
                 Case "connect" : Return L("Found it. Opening a direct connection...", "Βρέθηκε. Άνοιγμα απευθείας σύνδεσης...")
-                Case "secure" : Return L("Checking that it is the right PC...", "Έλεγχος ότι είναι το σωστό PC...")
-                Case Else : Return L("Waiting for someone to press Allow on the other PC...", "Αναμονή να πατήσει κάποιος Αποδοχή στο άλλο PC...")
+                Case "secure" : Return L("Checking that it is the right device...", "Έλεγχος ότι είναι η σωστή συσκευή...")
+                Case Else : Return L("Waiting for someone to press Allow there...", "Αναμονή να πατήσει κάποιος Αποδοχή εκεί...")
             End Select
         End Function
 
@@ -235,6 +255,7 @@ Namespace DeskReach
             Text = If(saved Is Nothing OrElse saved.Label = "", _name, saved.Label) & " - DeskReach"
             Canvas.CanControl = (v.Permissions And Permission.Control) <> 0
             Canvas.Decoder = v.Decoder
+            ShowPhone(v.IsPhone)
             _files = New FileAgent(False, Sub(m) v.Peer.SendJson(m), Function(d) v.Peer.SendFileAsync(d))
             _audio = New AudioHub(Sub(d) v.Peer.Send(Kind.Voice, d), Sub(d)
                                                                      End Sub)
@@ -270,7 +291,7 @@ Namespace DeskReach
             If want Then SetSound(True)
             Enable(True)
             _timer.Start()
-            Hint(If(Canvas.CanControl, "", L("View only: you can see this PC but not control it.", "Μόνο προβολή: βλέπεις αυτό το PC αλλά δεν το χειρίζεσαι.")), 8)
+            Hint(If(Canvas.CanControl, "", L("View only: you can see it but not control it.", "Μόνο προβολή: βλέπεις αλλά δεν χειρίζεσαι.")), 8)
             Canvas.Focus()
         End Sub
 
@@ -287,7 +308,7 @@ Namespace DeskReach
                 Begin(True, 840)
             Else
                 Message(L("The connection was lost. Coming back...", "Η σύνδεση χάθηκε. Επανασύνδεση..."))
-                Begin(True, 270)
+                Begin(True, If(v.IsPhone, 50, 270))
             End If
         End Sub
 
@@ -312,7 +333,9 @@ Namespace DeskReach
                     Dim png As String = Json.Str(m, "png")
                     Canvas.SetPointer(If(png = "", Nothing, Convert.FromBase64String(png)), CInt(Json.Int(m, "hx")), CInt(Json.Int(m, "hy")), CInt(Json.Int(m, "x")), CInt(Json.Int(m, "y")), Json.Bool(m, "v"))
                 Case "blocked"
-                    If Json.Bool(m, "v") Then
+                    If Json.Bool(m, "v") AndAlso _session.IsPhone Then
+                        Hint(L("That phone's screen can't be shown right now.", "Η οθόνη εκείνου του κινητού δεν φαίνεται τώρα."), 0)
+                    ElseIf Json.Bool(m, "v") Then
                         Hint(L("That PC shows an administrator question or is locked. Someone there must answer it, or turn on Administrator windows.",
                                "Εκείνο το PC δείχνει ερώτηση διαχειριστή ή είναι κλειδωμένο. Πρέπει να απαντήσει κάποιος εκεί ή να ανοίξει τα Παράθυρα διαχειριστή."), 0)
                     Else
@@ -413,15 +436,17 @@ Namespace DeskReach
             If _session Is Nothing Then Return
             Dim admin As Boolean = _session.Admin AndAlso Canvas.CanControl
             Dim items As New List(Of (Text As String, Checked As Boolean, Run As Action))
-            If _clip IsNot Nothing Then items.Add((L("Same clipboard on both PCs", "Κοινό πρόχειρο"), _clip.Enabled, Sub() _clip.Enabled = Not _clip.Enabled))
-            If admin Then
+            If _clip IsNot Nothing Then items.Add((L("Same clipboard on both", "Κοινό πρόχειρο"), _clip.Enabled, Sub() _clip.Enabled = Not _clip.Enabled))
+            If _session.IsPhone Then
+                If Canvas.CanControl Then items.Add((L("Show its notifications", "Εμφάνιση ειδοποιήσεων"), False, Sub() PhoneButton(4)))
+            ElseIf admin Then
                 items.Add((L("Press Ctrl+Alt+Del", "Πάτησε Ctrl+Alt+Del"), False, Sub() _session?.Command("cad")))
                 items.Add((L("Restart that PC...", "Επανεκκίνηση εκείνου του PC..."), False, Sub() AskRestart()))
             Else
                 items.Add((L("Ctrl+Alt+Del and restart need Administrator windows on that PC", "Για Ctrl+Alt+Del και επανεκκίνηση θέλει Παράθυρα διαχειριστή εκεί"), False, Sub()
                                                                                                                                                                         End Sub))
             End If
-            ShowMenu(_bMore, items.ToArray())
+            If items.Count > 0 Then ShowMenu(_bMore, items.ToArray())
         End Sub
 
         Private Sub AskRestart()
