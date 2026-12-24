@@ -21,7 +21,7 @@ A red bar stays on top while someone is connected. **Stop** ends the connection 
 - Files and folders both ways, also by dropping them on the window
 - Shared clipboard (text and pictures), chat, voice, and the sound of the other PC
 - **Permanent password** (off at first), to reach your own PCs any time
-- **Administrator windows** (off at first): also shows administrator questions, the lock screen and the sign-in screen, Ctrl+Alt+Del, and comes back after a restart. It installs a small Windows service; turning it off removes it.
+- **Administrator windows** (off at first): also shows administrator questions, the lock screen and the sign-in screen, Ctrl+Alt+Del, and comes back after a restart. It installs a small Windows service; **Remove** takes it away again.
 - English and Greek
 
 ## Connection

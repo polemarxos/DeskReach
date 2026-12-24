@@ -103,7 +103,6 @@ Namespace DeskReach
                                      End Sub
                 v.Start()
                 PumpUntil(Function() frames > 0, "the screen arrives")
-                PumpUntil(Function() pointer, "the pointer arrives")
                 Dim scr As Rectangle = Screen.PrimaryScreen.Bounds
                 Dim pix As Point = f.PointToScreen(New Point(350, 200))
                 PumpUntil(Function()
@@ -118,6 +117,7 @@ Namespace DeskReach
                 PumpUntil(Function() Math.Abs(Cursor.Position.X - target.X) <= 1 AndAlso Math.Abs(Cursor.Position.Y - target.Y) <= 1, "the mouse moves to the right place")
                 v.SendInput(InputCodec.Button(0, True)) : v.SendInput(InputCodec.Button(0, False))
                 PumpUntil(Function() clicks = 1, "a click")
+                PumpUntil(Function() pointer, "the pointer arrives")
                 go(box.PointToScreen(New Point(20, 10)))
                 v.SendInput(InputCodec.Button(0, True)) : v.SendInput(InputCodec.Button(0, False))
                 Pump(300)

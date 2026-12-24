@@ -34,6 +34,19 @@ Namespace DeskReach
             View.Columns.Add(L("Name", "Όνομα"), 210)
             View.Columns.Add(L("Size", "Μέγεθος"), 80, HorizontalAlignment.Right)
             View.Columns.Add(L("Changed", "Αλλαγή"), 118)
+            View.OwnerDraw = True
+            AddHandler View.DrawItem, Sub(s, e) e.DrawDefault = True
+            AddHandler View.DrawSubItem, Sub(s, e) e.DrawDefault = True
+            AddHandler View.DrawColumnHeader,
+                Sub(s, e)
+                    Using b As New SolidBrush(Theme.Surface2)
+                        e.Graphics.FillRectangle(b, e.Bounds)
+                    End Using
+                    TextRenderer.DrawText(e.Graphics, e.Header.Text, Theme.SmallFont, Rectangle.Inflate(e.Bounds, -4, 0), Theme.Muted,
+                                          TextFormatFlags.VerticalCenter Or If(e.Header.TextAlign = HorizontalAlignment.Right, TextFormatFlags.Right, TextFormatFlags.Left))
+                End Sub
+            ' the last column takes the rest, so no white piece of the header is left
+            AddHandler View.Resize, Sub() View.Columns(2).Width = Math.Max(Theme.Px(View, 90), View.ClientSize.Width - View.Columns(0).Width - View.Columns(1).Width)
             Controls.Add(View) : Controls.Add(row) : Controls.Add(head)
             AddHandler up.Click, Sub() If Folder IsNot Nothing AndAlso Folder.Parent IsNot Nothing Then Open(Folder.Parent)
             AddHandler _path.KeyDown, Sub(s, e)
@@ -81,6 +94,32 @@ Namespace DeskReach
         End Function
     End Class
 
+    ''' <summary>Progress line, 0 to 1000.</summary>
+    Public Class ThinProgress
+        Inherits Control
+        Private _value As Integer
+        Public Sub New()
+            SetStyle(ControlStyles.AllPaintingInWmPaint Or ControlStyles.UserPaint Or ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw, True)
+            BackColor = Theme.Surface
+        End Sub
+        Public Property Value As Integer
+            Get
+                Return _value
+            End Get
+            Set(v As Integer)
+                _value = v
+                Invalidate()
+            End Set
+        End Property
+        Protected Overrides Sub OnPaint(e As PaintEventArgs)
+            Dim h As Integer = Theme.Px(Me, 6), y As Integer = (Height - h) \ 2
+            Using back As New SolidBrush(Theme.Surface3), bar As New SolidBrush(Theme.AccentHover)
+                e.Graphics.FillRectangle(back, 0, y, Width, h)
+                e.Graphics.FillRectangle(bar, 0, y, CInt(Width * _value / 1000.0), h)
+            End Using
+        End Sub
+    End Class
+
     ''' <summary>Copies files and folders between the two PCs.</summary>
     Public Class FilesForm
         Inherits Form
@@ -91,7 +130,7 @@ Namespace DeskReach
         Private ReadOnly _send As New FlatButton() With {.Kind = ButtonStyle.Primary, .Size = New Size(150, 36)}
         Private ReadOnly _fetch As New FlatButton() With {.Kind = ButtonStyle.Primary, .Size = New Size(150, 36)}
         Private ReadOnly _cancel As New FlatButton() With {.Size = New Size(100, 36), .Enabled = False}
-        Private ReadOnly _bar As New ProgressBar() With {.Dock = DockStyle.Fill, .Maximum = 1000, .Margin = New Padding(12, 10, 12, 10)}
+        Private ReadOnly _bar As New ThinProgress() With {.Dock = DockStyle.Fill, .Margin = New Padding(12, 0, 12, 0)}
         Private ReadOnly _note As New Label() With {.Dock = DockStyle.Bottom, .Height = 28, .ForeColor = Theme.Muted, .Padding = New Padding(12, 4, 0, 0), .AutoEllipsis = True}
         Private _cts As CancellationTokenSource
         Private ReadOnly _queue As New Queue(Of Func(Of CancellationToken, Task))

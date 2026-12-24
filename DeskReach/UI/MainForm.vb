@@ -17,7 +17,7 @@ Namespace DeskReach
             BackColor = Theme.Bg
         End Sub
         Protected Overrides Sub OnPaintBackground(e As PaintEventArgs)
-            e.Graphics.Clear(Theme.Bg)
+            e.Graphics.Clear(If(TypeOf Parent Is Card, Theme.Surface, Theme.Bg))
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias
             Using p As GraphicsPath = Theme.RoundRect(New RectangleF(0.5F, 0.5F, Width - 1.0F, Height - 1.0F), Theme.PxF(Me, 14)), b As New SolidBrush(Theme.Surface), pen As New Pen(Theme.Border)
                 e.Graphics.FillPath(b, p)
@@ -225,15 +225,15 @@ Namespace DeskReach
                 _state.Text = ChrW(&H25CF) & " " & L("Connecting to the meeting point...", "Σύνδεση με το σημείο συνάντησης...")
                 _state.ForeColor = Theme.Amber
             End If
-            _password.Text = If(_host.Access.HasPassword, L("On: you connect with it any time", "Ενεργός: μπαίνεις όποτε θέλεις"), L("Off: someone presses Allow here", "Κλειστός: κάποιος πατά Αποδοχή"))
+            _password.Text = If(_host.Access.HasPassword, L("On: you connect with it any time", "Ενεργός: μπαίνεις όποτε θέλεις"), L("Off: someone presses Allow here", "Ανενεργός: πατούν Αποδοχή"))
             _setPassword.Text = If(_host.Access.HasPassword, L("Change", "Αλλαγή"), L("Set", "Ορισμός"))
             Dim v As Version = If(_host.UsesService, ServiceSetup.InstalledVersion(), Nothing)
             If _host.UsesService AndAlso v IsNot Nothing AndAlso v < Updater.CurrentVersion() Then
                 _admin.Text = L("Needs an update", "Θέλει ενημέρωση") : _setAdmin.Text = L("Update", "Ενημέρωση") : _setAdmin.Kind = ButtonStyle.Primary
             ElseIf _host.UsesService Then
-                _admin.Text = L("The helper can control them", "Ο βοηθός τα χειρίζεται") : _setAdmin.Text = L("Turn off", "Κλείσιμο") : _setAdmin.Kind = ButtonStyle.Neutral
+                _admin.Text = L("The helper can control them", "Ο βοηθός τα χειρίζεται") : _setAdmin.Text = L("Remove", "Αφαίρεση") : _setAdmin.Kind = ButtonStyle.Neutral
             Else
-                _admin.Text = L("The helper can't see them", "Ο βοηθός δεν τα βλέπει") : _setAdmin.Text = L("Turn on", "Άνοιγμα") : _setAdmin.Kind = ButtonStyle.Neutral
+                _admin.Text = L("The helper can't see them", "Ο βοηθός δεν τα βλέπει") : _setAdmin.Text = L("Turn on", "Ενεργοποίηση") : _setAdmin.Kind = ButtonStyle.Neutral
             End If
             _live.Visible = s.Connected
             _liveText.Text = s.PeerName & L(" is connected", ": σε σύνδεση")
@@ -334,9 +334,9 @@ Namespace DeskReach
             Dim off As Boolean = _host.UsesService AndAlso Not outdated
             If Not off AndAlso Not outdated Then
                 If MessageBox.Show(Me, L("This installs a small Windows service, so people you allow can also see and control administrator questions, the lock screen and this PC after a restart." & vbCrLf & vbCrLf &
-                                         "It also lets the service press Ctrl+Alt+Del and adds a firewall rule for home and work networks. Turning it off removes all of it. Windows will ask for permission.",
+                                         "It also lets the service press Ctrl+Alt+Del and adds a firewall rule for home and work networks. Remove takes all of it away again. Windows will ask for permission.",
                                          "Εγκαθιστά μια μικρή υπηρεσία των Windows, ώστε όποιος έχει την άδειά σου να βλέπει και να χειρίζεται και τις ερωτήσεις διαχειριστή, την οθόνη κλειδώματος και το PC μετά από επανεκκίνηση." & vbCrLf & vbCrLf &
-                                         "Επιτρέπει επίσης στην υπηρεσία το Ctrl+Alt+Del και προσθέτει κανόνα στο τείχος προστασίας για δίκτυα σπιτιού και εργασίας. Όταν το κλείσεις, αφαιρούνται όλα. Τα Windows θα ζητήσουν άδεια."),
+                                         "Επιτρέπει επίσης στην υπηρεσία το Ctrl+Alt+Del και προσθέτει κανόνα στο τείχος προστασίας για δίκτυα σπιτιού και εργασίας. Με την Αφαίρεση φεύγουν όλα. Τα Windows θα ζητήσουν άδεια."),
                                    L("Administrator windows", "Παράθυρα διαχειριστή"), MessageBoxButtons.OKCancel, MessageBoxIcon.Information) <> DialogResult.OK Then Return
             End If
             _setAdmin.Enabled = False

@@ -34,7 +34,7 @@ Namespace DeskReach
                           "Δέξου μόνο κάποιον που ξέρεις και του ζήτησες βοήθεια. Τράπεζες, Microsoft και καταστήματα δεν το ζητούν ποτέ. Αν σε κάλεσε άγνωστος, αρνήσου.")}
             Place(warn, 0, 64)
             Dim y As Integer = 152
-            For Each p In {(_control, If(admin, L("Control mouse and keyboard, also in administrator windows", "Χειρισμός ποντικιού και πληκτρολογίου, και σε παράθυρα διαχειριστή"),
+            For Each p In {(_control, If(admin, L("Control this PC, also in administrator windows", "Χειρισμός του PC, και σε παράθυρα διαχειριστή"),
                                          L("Control mouse and keyboard", "Χειρισμός ποντικιού και πληκτρολογίου"))),
                            (_files, L("See and copy files", "Προβολή και αντιγραφή αρχείων")),
                            (_clip, L("Share the clipboard", "Κοινό πρόχειρο")),
