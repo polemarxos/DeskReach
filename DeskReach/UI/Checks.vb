@@ -240,7 +240,12 @@ Namespace DeskReach
             Dim n12 As New Nv12Picture(1920, 1080)
             Dim src As New WindowsScreenSource(False)
             Dim screen As ScreenInfo = src.Screens()(0)
-            Dim shot As New RawFrame()
+            Dim shot As New RawFrame(), classic As New RawFrame()
+            For i As Integer = 1 To 10
+                src.Capture(screen, shot)
+                Pump(60)
+            Next
+            Dim quick As Boolean = src.IsFast
             Using e As IVideoEncoder = WindowsH264Encoder.Create(1920, 1080), d As New WindowsH264Decoder()
                 Dim w(4) As System.Diagnostics.Stopwatch
                 For i As Integer = 0 To 4
@@ -251,6 +256,7 @@ Namespace DeskReach
                         r.Data(i) = CByte((i \ 64 + n * 3) And 255) : r.Data(i + 1) = CByte((i \ 30720 + n) And 255) : r.Data(i + 2) = 90
                     Next
                     w(0).Start() : src.Capture(screen, shot) : w(0).Stop()
+                    Pump(20)
                     w(1).Start() : Parallel.For(0, 17, Sub(k) n12.FromBgra(r, 0, k * 64, 1920, 64)) : w(1).Stop()
                     w(2).Start() : Dim got = e.Encode(n12, n, 10000000) : w(2).Stop()
                     For Each g In got
@@ -262,6 +268,15 @@ Namespace DeskReach
                 Next
                 Log.Write("Milliseconds per picture: capture " & screen.W & "x" & screen.H & " " & (w(0).ElapsedMilliseconds / 40).ToString("0.0") & "; 1920x1080: convert " & (w(1).ElapsedMilliseconds / 40).ToString("0.0") & ", encode " &
                           (w(2).ElapsedMilliseconds / 40).ToString("0.0") & " (" & e.Name & "), decode " & (w(3).ElapsedMilliseconds / 40).ToString("0.0") & ", convert back " & (w(4).ElapsedMilliseconds / 40).ToString("0.0") & " on " & Environment.ProcessorCount & " cores")
+                src.Capture(screen, shot)
+                src.AllowFast = False
+                src.Capture(screen, classic)
+                Dim off As Integer = 0
+                For i As Integer = 0 To shot.Data.Length - 1 Step 4
+                    If Math.Abs(CInt(shot.Data(i + 1)) - classic.Data(i + 1)) > 8 Then off += 1
+                Next
+                Log.Write("Quick capture through the graphics card: " & quick & "; pixels that differ from the classic way: " & (off * 400.0 / shot.Data.Length).ToString("0.00") & " %")
+                If quick AndAlso off * 400.0 / shot.Data.Length > 3 Then Throw New Exception("The quick capture gives a different picture")
             End Using
             src.ReleaseAll()
             src.Dispose()

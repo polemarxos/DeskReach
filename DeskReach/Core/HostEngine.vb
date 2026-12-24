@@ -638,6 +638,7 @@ Namespace DeskReach
             Dim nextScreens As Long = 0, nextTicket As Long = Environment.TickCount64 + 60000
             Dim lastCapture As Long = 0, lastChange As Long = Environment.TickCount64
             Dim blocked As Boolean = False
+            Dim cost As Double = 16, interval As Double = 33
             Dim shape As Long = Long.MinValue
             Dim curX As Integer = -1, curY As Integer = -1, curVis As Boolean = False
             Try
@@ -680,10 +681,13 @@ Namespace DeskReach
                         If now - kv.Value > 15000 Then _acks.TryRemove(kv.Key, 0)
                     Next
                     Dim gap As Integer = If(now - lastChange > 2000 AndAlso now - _lastInput > 1000, 80, 32)
-                    If _current Is Nothing OrElse _paused OrElse _acks.Count >= If(_encoder.VideoActive(now), 4, 2) OrElse now - lastCapture < gap Then
+                    ' a fast PC sends video with up to 60 pictures per second, using at most half of one core's time
+                    If _encoder.VideoActive(now) Then gap = Math.Max(16, Math.Min(32, CInt(cost * 2)))
+                    If _current Is Nothing OrElse _paused OrElse _acks.Count >= If(_encoder.VideoActive(now), 6, 2) OrElse now - lastCapture < gap Then
                         _ackEvent.WaitOne(4)
                         Continue While
                     End If
+                    interval = interval * 0.9 + Math.Min(100, now - lastCapture) * 0.1
                     lastCapture = now
                     Dim ok As Boolean = _screen.Capture(_current, frame)
                     If ok = blocked Then
@@ -698,8 +702,10 @@ Namespace DeskReach
                     End If
                     If Interlocked.Exchange(_reset, 0) = 1 Then _encoder.Reset()
                     CareForVideo(frame.Width, frame.Height)
-                    _encoder.VideoBitrate = _quality.Bitrate(CLng(frame.Width) * frame.Height)
+                    ' encoders count on 30 pictures per second
+                    _encoder.VideoBitrate = CInt(_quality.Bitrate(CLng(frame.Width) * frame.Height) * Math.Max(0.5, Math.Min(1, interval / 33)))
                     Dim parts As List(Of Byte()) = _encoder.Encode(frame, frameId + 1, _quality.Quality, now)
+                    cost = cost * 0.9 + (Environment.TickCount64 - now) * 0.1
                     If parts.Count = 0 Then Continue While
                     frameId += 1
                     lastChange = now

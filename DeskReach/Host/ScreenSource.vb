@@ -97,6 +97,8 @@ Namespace DeskReach
                 Win32.timeBeginPeriod(1)          ' short waits, for an even picture rate
                 Win32.SetThreadExecutionState(&H80000003UI)       ' this PC and its screen stay on while someone is connected
             End If
+            If TryFast(screen, f) Then Return True
+            _filled = Nothing
             If _dib Is Nothing OrElse _dib.Width <> screen.W OrElse _dib.Height <> screen.H Then
                 _dib?.Dispose()
                 _dib = New DibSurface(screen.W, screen.H)
@@ -111,6 +113,65 @@ Namespace DeskReach
             Marshal.Copy(_dib.Bits, f.Data, 0, f.Data.Length)
             Return True
         End Function
+
+        ' ---------- the quick way, through the graphics card ----------
+
+        Private ReadOnly _fastGate As New Object()
+        Private _fast As FastCapture
+        Private _fastFor As String = ""
+        Private _fastAgain As Long
+        Private _fastFails As Integer
+        ''' <summary>The frame object that already holds the newest picture of the quick way.</summary>
+        Private _filled As RawFrame
+        ''' <summary>The build's check compares both ways.</summary>
+        Public Property AllowFast As Boolean = True
+        Public ReadOnly Property IsFast As Boolean
+            Get
+                Return _filled IsNot Nothing
+            End Get
+        End Property
+
+        Private Function TryFast(screen As ScreenInfo, f As RawFrame) As Boolean
+            If Not AllowFast Then Return False
+            SyncLock _fastGate
+                Try
+                    If _fastFor <> screen.Key() Then
+                        DropFast()
+                        _fastFor = screen.Key()
+                        _fastFails = 0
+                        _fastAgain = 0
+                    End If
+                    If _fast Is Nothing Then
+                        If _fastFails >= 5 OrElse Environment.TickCount64 < _fastAgain Then Return False
+                        _fastAgain = Environment.TickCount64 + 500
+                        _fast = New FastCapture(screen)
+                    End If
+                    Select Case _fast.Take(f)
+                        Case FastCapture.Outcome.NewPicture
+                            _filled = f
+                            _fastFails = 0
+                            Return True
+                        Case FastCapture.Outcome.Unchanged
+                            If _filled Is f Then Return True
+                            DropFast()                ' the picture is in another frame object: start over
+                            _fastAgain = 0
+                        Case FastCapture.Outcome.Lost
+                            DropFast()
+                    End Select
+                Catch ex As Exception
+                    DropFast()
+                    _fastFails += 1
+                    If _fastFails = 1 OrElse _fastFails = 5 Then Log.Write("The graphics card's screen capture isn't available, using the classic one", ex)
+                End Try
+                Return False
+            End SyncLock
+        End Function
+
+        Private Sub DropFast()
+            _fast?.Dispose()
+            _fast = Nothing
+            _filled = Nothing
+        End Sub
 
         Public Function Cursor() As CursorState Implements IScreenSource.Cursor
             If _follow AndAlso Not OnInputDesktop() Then Return Nothing
@@ -223,6 +284,10 @@ Namespace DeskReach
                         For Each n As Integer In New List(Of Integer)(_buttonsDown)
                             Inject(Nothing, InputCodec.Button(n, False))
                         Next
+                        SyncLock _fastGate
+                            DropFast()
+                            _fastFor = ""
+                        End SyncLock
                         If _busy Then Win32.timeEndPeriod(1)
                         _busy = False
                     Else
