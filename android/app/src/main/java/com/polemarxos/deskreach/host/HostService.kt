@@ -35,6 +35,8 @@ class AskRequest(val name: String, val id: String) {
     @Volatile var resultCode = 0
     @Volatile var data: Intent? = null
     var open by mutableStateOf(true)
+    /** The question is on the screen, so no notification is needed. */
+    var seen = false
     fun answer(p: Int?, code: Int = 0, d: Intent? = null) { permissions = p; resultCode = code; data = d; done.countDown() }
 }
 
@@ -62,7 +64,7 @@ class HostService : Service(), HostEngine.Host {
         private const val CH_ON = "on"
         private const val CH_ASK = "ask"
         private const val ID_ON = 1
-        private const val ID_ASK = 2
+        const val ID_ASK = 2
         private const val ID_CHAT = 3
         @SuppressLint("StaticFieldLeak") private var me: HostService? = null
 
@@ -149,7 +151,8 @@ class HostService : Service(), HostEngine.Host {
             val n = Notification.Builder(this, CH_ASK).setSmallIcon(R.drawable.ic_mono).setAutoCancel(true).setCategory(Notification.CATEGORY_CALL)
                 .setContentTitle(name + L(" wants to connect", ": θέλει να συνδεθεί")).setContentText(L("Tap to answer. Refuse if you don't know this person.", "Πάτησε για απάντηση. Αρνήσου αν δεν τον ξέρεις."))
                 .setContentIntent(pi).setFullScreenIntent(pi, true).build()
-            getSystemService(NotificationManager::class.java).notify(ID_ASK, n)
+            // Android may not let the question open by itself; then the notification asks
+            ui.postDelayed({ if (r.open && !r.seen) getSystemService(NotificationManager::class.java).notify(ID_ASK, n) }, 700)
             try { startActivity(open) } catch (e: Exception) { Log.write("The question waits in the notification", e) }
         }
         val end = System.nanoTime() + 120_000_000_000L

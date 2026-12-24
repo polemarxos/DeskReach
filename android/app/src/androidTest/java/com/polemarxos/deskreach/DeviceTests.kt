@@ -51,7 +51,9 @@ class DeviceTests {
         for (s in listOf(16, 8, 0)) assertTrue("$what: ${Integer.toHexString(want)} / ${Integer.toHexString(got)}", abs((want shr s and 255) - (got shr s and 255)) <= by)
     }
 
-    @Before fun setUp() { Prefs.language = "en"; Lang.use("en"); Prefs.checkUpdates = false }
+    @Before fun setUp() { Prefs.language = "en"; Lang.use("en"); Prefs.checkUpdates = false
+        dev.executeShellCommand("settings put secure immersive_mode_confirmations confirmed")          // Android's one-time full screen tip
+    }
 
     // ---------- pictures ----------
 
@@ -125,8 +127,8 @@ class DeviceTests {
         dev.executeShellCommand("pm grant ${ctx.packageName} android.permission.RECORD_AUDIO")
         Prefs.server = server
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        shot("home")
         val field = find(By.clazz("android.widget.EditText"), "address field")
+        shot("home")
         field.text = pc
         find(By.text("Connect"), "Connect").click()
         find(By.text("How do you want to connect?"), "password question", 40000)

@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -26,9 +27,11 @@ class ConsentActivity : ComponentActivity() {
         finish()
     }
 
+    override fun onResume() { super.onResume(); HostState.request?.seen = true; getSystemService(android.app.NotificationManager::class.java).cancel(HostService.ID_ASK) }
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        enableEdgeToEdge()
+        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         // no other app may draw over the question
         if (Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

@@ -55,7 +55,7 @@ class TouchService : AccessibilityService() {
             InputStep.MOVE -> { x = s.a * (w - 1) / 65535f; y = s.b * (h - 1) / 65535f; if (down) pump() }
             InputStep.BUTTON -> when (s.a) {
                 0 -> {
-                    if (s.b == 1) { down = true; pump() }
+                    if (s.b == 1) { down = true; editNode = null; pump() }
                     else if (down) {
                         down = false
                         // down and up came before the finger could be put down: a tap
@@ -156,14 +156,23 @@ class TouchService : AccessibilityService() {
 
     private fun focused(): AccessibilityNodeInfo? = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
 
+    private var editNode: AccessibilityNodeInfo? = null
+    private var editText = ""
+    private var editAt = 0
+    private var editTime = 0L
+
     /** Android 12 and older: writes the whole field again. Not in password fields, whose text can't be read. */
     private fun edit(change: (String, Int, Int) -> Pair<String, Int>) {
         val n = focused() ?: return
         if (n.isPassword) return
-        val old = if (n.isShowingHintText) "" else n.text?.toString() ?: ""
-        val a = n.textSelectionStart.let { if (it in 0..old.length) it else old.length }
-        val b = n.textSelectionEnd.let { if (it in 0..old.length) it else old.length }
+        // the field tells its new text a little late: while letters come quickly, go on from what was written last
+        val now = System.nanoTime() / 1_000_000
+        val quick = n == editNode && now - editTime < 700
+        val old = if (quick) editText else if (n.isShowingHintText) "" else n.text?.toString() ?: ""
+        val a = if (quick) editAt else n.textSelectionStart.let { if (it in 0..old.length) it else old.length }
+        val b = if (quick) editAt else n.textSelectionEnd.let { if (it in 0..old.length) it else old.length }
         val (text, at) = change(old, minOf(a, b), maxOf(a, b))
+        editNode = n; editText = text; editAt = at; editTime = now
         n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
         n.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
             putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, at); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, at)

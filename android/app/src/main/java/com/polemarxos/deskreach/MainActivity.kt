@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        enableEdgeToEdge()
+        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         thread(isDaemon = true) { val a = Prefs.address; ui.post { address = a } }
         setContent { DeskReachTheme { Content() } }
         if (Prefs.checkUpdates && !BuildConfig.DEBUG && Updater.autoCheckDue(Prefs.lastCheck, System.currentTimeMillis())) lookForUpdate(false)
