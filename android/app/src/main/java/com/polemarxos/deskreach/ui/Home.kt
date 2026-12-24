@@ -52,6 +52,7 @@ interface HomeActions {
     fun openChat() {}
     fun mic() {}
     fun settings() {}
+    fun windowsApp() {}
     fun rename(d: SavedDevice, name: String) {}
     fun remove(d: SavedDevice) {}
 }
@@ -98,6 +99,10 @@ fun HomeScreen(s: HomeState, a: HomeActions) {
                         Text(d.id, color = C.Muted, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                     }
                     IconButton({ edit = d }) { Icon(Icons.Default.MoreVert, L("Change", "Αλλαγή"), tint = C.Muted) }
+                }
+                TextButton({ a.windowsApp() }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
+                    Icon(Icons.Default.Computer, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                    Text(L("Get DeskReach for Windows", "DeskReach για Windows"))
                 }
             }
             Panel {

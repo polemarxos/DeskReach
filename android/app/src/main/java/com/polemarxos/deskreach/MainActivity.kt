@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     private var address by mutableStateOf("")
     private var devices by mutableStateOf(emptyList<SavedDevice>())
     private var version by mutableIntStateOf(0)            // settings changed
+    private var windows by mutableStateOf(false)
     private var touchHelp by mutableStateOf(false)
     private var update by mutableStateOf<Updater.Release?>(null)
     private var updateText by mutableStateOf<String?>(null)
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
         override fun openChat() { page = "chat" }
         override fun mic() { if (has(Manifest.permission.RECORD_AUDIO)) this@MainActivity.mic() else micAsk.launch(Manifest.permission.RECORD_AUDIO) }
         override fun settings() { page = "settings" }
+        override fun windowsApp() { windows = true }
         override fun rename(d: SavedDevice, name: String) { Prefs.devices = Prefs.devices.map { if (it.id == d.id) it.copy(label = name) else it }; devices = Prefs.devices }
         override fun remove(d: SavedDevice) { Prefs.devices = Prefs.devices.filter { it.id != d.id }; devices = Prefs.devices }
     }
@@ -160,6 +162,18 @@ class MainActivity : ComponentActivity() {
             }
         }, confirmButton = { TextButton({ touchHelp = false }) { Text(L("Close", "Κλείσιμο")) } })
         if (HostState.touch) touchHelp = false
+        if (windows) {
+            val site = "polemarxos.github.io/app/deskreach"
+            AlertDialog({ windows = false }, title = { Text(L("DeskReach for Windows", "DeskReach για Windows")) }, text = {
+                Column {
+                    Text(L("Open this address on the PC, or send it to the person you want to help:", "Άνοιξε αυτή τη διεύθυνση στο PC ή στείλ' την σε όποιον θέλεις να βοηθήσεις:"))
+                    androidx.compose.foundation.text.selection.SelectionContainer { Text(site, Modifier.padding(top = 12.dp), color = C.BlueSoft, style = MaterialTheme.typography.titleMedium) }
+                }
+            }, confirmButton = { TextButton({
+                windows = false
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://$site/"), null))
+            }) { Text(L("Send", "Αποστολή")) } }, dismissButton = { TextButton({ windows = false; startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://$site/"))) }) { Text(L("Open here", "Άνοιγμα εδώ")) } })
+        }
         update?.let { r ->
             AlertDialog({ if (updateText == null) update = null }, title = { Text("DeskReach ${r.version}") }, text = { Text(updateText ?: L("A new version is ready.", "Υπάρχει νέα έκδοση.")) },
                 confirmButton = { TextButton({ installUpdate(r) }, enabled = updateText == null) { Text(L("Update", "Ενημέρωση")) } }, dismissButton = { if (updateText == null) TextButton({ update = null }) { Text(L("Later", "Αργότερα")) } })

@@ -79,6 +79,7 @@ Namespace DeskReach
         Private _chat As ChatWindow
         Private _quitting As Boolean
         Private _updateInfo As UpdateInfo
+        Private ReadOnly _updateTimer As New System.Windows.Forms.Timer() With {.Interval = 6 * 60 * 60 * 1000}
         Public ReadOnly Property Viewers As New List(Of ViewerForm)
         Public Property StartHidden As Boolean
 
@@ -367,6 +368,7 @@ Namespace DeskReach
                 End If
                 _host.Access.Data.SignalServer = AppSettings.Current.SignalServer
                 _host.Access.Save()
+                If f.Found IsNot Nothing Then ShowUpdate(f.Found)
                 If f.LanguageChanged Then Say(L("The language changes the next time DeskReach opens.", "Η γλώσσα αλλάζει όταν ανοίξει ξανά το DeskReach."))
                 If Not _host.State.Connected Then Restart_()
             End Using
@@ -374,16 +376,23 @@ Namespace DeskReach
 
         ' ---------- updates ----------
 
+        ''' <summary>At the start and every six hours, because DeskReach stays open next to the clock.</summary>
         Private Async Sub CheckUpdate()
+            If _updateInfo IsNot Nothing Then Return
             Try
                 Dim u As UpdateInfo = Await Updater.GetLatestAsync()
                 If u Is Nothing OrElse u.ZipUrl = "" OrElse u.Version <= Updater.CurrentVersion() Then Return
-                _updateInfo = u
-                _update.Text = L("Update to ", "Ενημέρωση σε ") & u.Version.ToString(3)
-                _update.Visible = True
+                ShowUpdate(u)
+                If Not Visible AndAlso _tray.Visible Then _tray.ShowBalloonTip(6000, "DeskReach", L("A new version is ready: ", "Υπάρχει νέα έκδοση: ") & u.Version.ToString(3), ToolTipIcon.Info)
             Catch ex As Exception
                 Log.Write("Update check failed", ex)
             End Try
+        End Sub
+
+        Private Sub ShowUpdate(u As UpdateInfo)
+            _updateInfo = u
+            _update.Text = L("Update to ", "Ενημέρωση σε ") & u.Version.ToString(3)
+            _update.Visible = True
         End Sub
 
         Private Async Sub InstallUpdate()
@@ -425,7 +434,10 @@ Namespace DeskReach
             If _begun OrElse _demo Then Return
             _begun = True
             Restart_()
-            If AppSettings.Current.CheckUpdates AndAlso Not Updater.IsDevBuild() Then CheckUpdate()
+            Dim check As Action = Sub() If AppSettings.Current.CheckUpdates AndAlso Not Updater.IsDevBuild() Then CheckUpdate()
+            check()
+            AddHandler _updateTimer.Tick, Sub() check()
+            _updateTimer.Start()
         End Sub
 
         Public Sub ShowUp()

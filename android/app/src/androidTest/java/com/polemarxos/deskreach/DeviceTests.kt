@@ -136,12 +136,17 @@ class DeviceTests {
         dev.executeShellCommand("pm grant ${ctx.packageName} android.permission.RECORD_AUDIO")
         Prefs.server = server
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val field = find(By.clazz("android.widget.EditText"), "address field")
+        find(By.clazz("android.widget.EditText"), "address field")
         shot("home")
         find(By.text("Turn on"), "Turn on (Accessibility)").click()
         shot("accessibility")
         find(By.text("Close"), "Close").click()
-        field.text = pc
+        find(By.text("Get DeskReach for Windows"), "the Windows link").click()
+        find(By.text("Send"), "Send")
+        shot("windows-link")
+        dev.pressBack()
+        Thread.sleep(800)
+        find(By.clazz("android.widget.EditText"), "address field").text = pc
         find(By.text("Connect"), "Connect").click()
         find(By.text("How do you want to connect?"), "password question", 40000)
         find(By.clazz("android.widget.EditText"), "password field").text = "correct horse"

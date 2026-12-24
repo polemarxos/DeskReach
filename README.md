@@ -34,6 +34,7 @@
 - Κοινό πρόχειρο, chat, φωνή και ο ήχος του άλλου PC
 - **Μόνιμος κωδικός** (κλειστός στην αρχή), για να μπαίνεις στα δικά σου PC όποτε θέλεις
 - **Παράθυρα διαχειριστή** (κλειστά στην αρχή): και ερωτήσεις διαχειριστή, οθόνη κλειδώματος, Ctrl+Alt+Del και επανασύνδεση μετά από επανεκκίνηση. Εγκαθιστά μια μικρή υπηρεσία των Windows· η **Αφαίρεση** τη βγάζει.
+- Ενημερώνεται μόνο του, σε Windows και Android: βλέπεις ότι υπάρχει νέα έκδοση και την εγκαθιστάς με ένα πάτημα
 - Ελληνικά και αγγλικά
 
 ## Android
@@ -91,6 +92,7 @@ A red bar stays on top while someone is connected. **Stop** ends the connection 
 - Shared clipboard (text and pictures), chat, voice, and the sound of the other PC
 - **Permanent password** (off at first), to reach your own PCs any time
 - **Administrator windows** (off at first): also shows administrator questions, the lock screen and the sign-in screen, Ctrl+Alt+Del, and comes back after a restart. It installs a small Windows service; **Remove** takes it away again.
+- Updates itself, on Windows and Android: you see that there is a new version and install it with one press
 - English and Greek
 
 ## Android

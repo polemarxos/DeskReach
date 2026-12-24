@@ -32,6 +32,19 @@ Namespace DeskReach
                     Return Setup(args)
             End Select
 
+            ' the same steps as the Update button, for the update test (.github/workflows/update-test.yml)
+            If first = "--self-update" Then
+                Try
+                    Dim u As UpdateInfo = Updater.GetLatestAsync().GetAwaiter().GetResult()
+                    If u Is Nothing OrElse u.Version <= Updater.CurrentVersion() Then Return 2
+                    Updater.LaunchSwap(Updater.PrepareAsync(u, Nothing).GetAwaiter().GetResult())
+                    Return 0
+                Catch ex As Exception
+                    Log.Write("Update failed", ex)
+                    Return 3
+                End Try
+            End If
+
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2)
             Application.EnableVisualStyles()
             Application.SetCompatibleTextRenderingDefault(False)

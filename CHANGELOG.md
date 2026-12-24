@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+- Windows: looks for a new version every six hours too, not only at the start, and has "Check now" in Settings
+- Android: shows where to get DeskReach for Windows, and can send the link
+
 ## 1.2.0
 - The Windows app shows where to get DeskReach for Android, with a QR code
 - Addresses are now 8 digits, like 1234 5678 (older test versions can't connect to this one)

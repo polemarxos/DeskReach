@@ -82,6 +82,8 @@ Namespace DeskReach
         Public Property Saved As Boolean
         Public Property ServerChanged As Boolean
         Public Property LanguageChanged As Boolean
+        ''' <summary>A newer version found with "Check now"; the main window offers it.</summary>
+        Public Property Found As UpdateInfo
 
         Public Sub New(usesService As Boolean)
             MyBase.New(L("Settings", "Ρυθμίσεις"), 520, 510)
@@ -110,6 +112,23 @@ Namespace DeskReach
             Dim auto As CheckBox = box(L("Start with Windows", "Εκκίνηση μαζί με τα Windows"), StartsWithWindows())
             Dim clip As CheckBox = box(L("Same clipboard on both sides while I help", "Κοινό πρόχειρο όσο βοηθάω"), s.SyncClipboard)
             Dim upd As CheckBox = box(L("Look for new versions", "Έλεγχος για νέες εκδόσεις"), s.CheckUpdates)
+            Dim now As FlatButton = Place(New FlatButton() With {.Text = L("Check now", "Έλεγχος τώρα"), .Size = New Size(170, 28)}, 300, y - 32)
+            AddHandler now.Click, Async Sub()
+                                      now.Enabled = False
+                                      Try
+                                          Dim u As UpdateInfo = Await Updater.GetLatestAsync()
+                                          If u IsNot Nothing AndAlso u.ZipUrl <> "" AndAlso u.Version > Updater.CurrentVersion() Then
+                                              Found = u
+                                              now.Text = u.Version.ToString(3) & L(" is ready", ": έτοιμη")
+                                          Else
+                                              now.Text = L("Newest version", "Τελευταία έκδοση")
+                                          End If
+                                      Catch ex As Exception
+                                          Log.Write("Update check failed", ex)
+                                          now.Text = L("Check failed", "Ο έλεγχος απέτυχε")
+                                          now.Enabled = True
+                                      End Try
+                                  End Sub
 
             y += 10
             Place(Theme.MakeLabel(L("Meeting point (the same on both devices)", "Σημείο συνάντησης (ίδιο και στις δύο συσκευές)")), 0, y)
