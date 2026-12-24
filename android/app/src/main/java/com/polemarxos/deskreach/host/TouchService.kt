@@ -174,9 +174,12 @@ class TouchService : AccessibilityService() {
         val (text, at) = change(old, minOf(a, b), maxOf(a, b))
         editNode = n; editText = text; editAt = at; editTime = now
         n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
-        n.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
-            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, at); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, at)
-        })
+        // the cursor goes to the end by itself; anywhere else only after the field has taken the text, or some fields bring the old text back
+        if (at < text.length) ui.postDelayed({
+            if (editTime == now && editNode == n) n.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, at); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, at)
+            })
+        }, 120)
     }
 
     // ---------- the bar ----------

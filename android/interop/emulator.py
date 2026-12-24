@@ -46,6 +46,8 @@ class Partner:
 
 for f in (app, test):
     print(sh("install", "-r", "-g", "-t", f).decode().strip())
+# the emulator's own launcher sometimes hangs; its message must not cover the app
+sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 url = Partner("ntfy")
 server = url.expect("NTFY ").replace("127.0.0.1", "10.0.2.2")
 local = server.replace("10.0.2.2", "127.0.0.1")

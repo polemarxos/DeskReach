@@ -41,7 +41,7 @@
         </activity>
         <activity android:name=".view.ViewerActivity" android:exported="false" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|navigation"
-            android:windowSoftInputMode="adjustNothing" />
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".host.ConsentActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="com.polemarxos.deskreach.ask"
             android:excludeFromRecents="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
 

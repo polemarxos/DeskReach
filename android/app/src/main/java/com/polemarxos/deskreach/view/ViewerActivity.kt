@@ -58,13 +58,15 @@ class ViewerActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
-        }
+        hideBars()
         remote = RemoteView(this)
         Viewing.attach(remote)
         setContent { DeskReachTheme { Content() } }
+    }
+
+    private fun hideBars() = WindowCompat.getInsetsController(window, window.decorView).run {
+        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        hide(WindowInsetsCompat.Type.systemBars())
     }
 
     private fun mic() { if (!Viewing.toggleMic()) Toast.makeText(this, L("The microphone can't be used.", "Το μικρόφωνο δεν είναι διαθέσιμο."), Toast.LENGTH_LONG).show() }
@@ -179,7 +181,7 @@ class ViewerActivity : ComponentActivity() {
         Column { Text(title); if (text != null) Text(text, color = C.Muted, style = MaterialTheme.typography.bodySmall) }
     }
 
-    override fun onWindowFocusChanged(v: Boolean) { super.onWindowFocusChanged(v); if (v) Viewing.focused() }
+    override fun onWindowFocusChanged(v: Boolean) { super.onWindowFocusChanged(v); if (v) { hideBars(); Viewing.focused() } }
     override fun onStart() { super.onStart(); Viewing.paused(false) }
     override fun onStop() { super.onStop(); if (::remote.isInitialized) remote.release(); if (!isChangingConfigurations) Viewing.paused(true) }
     override fun onDestroy() { if (::remote.isInitialized && Viewing.view === remote) Viewing.view = null; super.onDestroy() }
