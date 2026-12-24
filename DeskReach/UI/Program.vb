@@ -36,6 +36,8 @@ Namespace DeskReach
             Application.EnableVisualStyles()
             Application.SetCompatibleTextRenderingDefault(False)
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException)
+            VideoCodecs.NewEncoder = AddressOf WindowsH264Encoder.Create
+            VideoCodecs.NewDecoder = Function() New WindowsH264Decoder()
             Select Case first
                 Case "--helper"
                     AppPaths.ServiceMode = True

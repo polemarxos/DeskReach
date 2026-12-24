@@ -136,6 +136,10 @@ Namespace DeskReach
         End Function
         <DllImport("kernel32.dll")> Public Shared Function SetThreadExecutionState(f As UInteger) As UInteger
         End Function
+        <DllImport("winmm.dll")> Public Shared Function timeBeginPeriod(ms As Integer) As Integer
+        End Function
+        <DllImport("winmm.dll")> Public Shared Function timeEndPeriod(ms As Integer) As Integer
+        End Function
         <DllImport("user32.dll")> Public Shared Function DestroyIcon(h As IntPtr) As Boolean
         End Function
         <DllImport("user32.dll")> Public Shared Function SetForegroundWindow(h As IntPtr) As Boolean

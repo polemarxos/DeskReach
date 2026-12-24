@@ -126,6 +126,8 @@ Namespace DeskReach
                 v.SendInput(InputCodec.Key(Keys.LShiftKey, &H2A, False, False))
                 v.SendInput(InputCodec.Key(Keys.B, &H30, True, False)) : v.SendInput(InputCodec.Key(Keys.B, &H30, False, False))
                 PumpUntil(Function() box.Text = "Ab", "typing with Shift")
+                ' H.264: a large moving picture, then still again
+                CheckVideo(f, v, folder, scr)
                 ' speed: something that moves all the time
                 Dim start As Integer = frames, t0 As Long = Environment.TickCount64
                 For i As Integer = 0 To 60
@@ -151,6 +153,84 @@ Namespace DeskReach
                 End If
             End Using
         End Sub
+
+        ''' <summary>The whole window moves for a few seconds; what arrives must be H.264, quick, and exact again at the end.</summary>
+        Private Sub CheckVideo(f As Form, v As ViewerSession, folder As String, scr As Rectangle)
+            If VideoCodecs.TryDecoder() Is Nothing Then Throw New Exception("No H.264 decoder")
+            Dim old As Rectangle = f.Bounds
+            Dim w As Integer = scr.Width - 60, h As Integer = scr.Height - 160
+            Dim t0 As Long = Environment.TickCount64
+            Dim pic As New Bitmap(w, h, PixelFormat.Format32bppRgb)
+            Dim film As New PictureBox() With {.Dock = DockStyle.Fill, .Image = pic}
+            f.Bounds = New Rectangle(20, 20, w, h)
+            f.Controls.Add(film)
+            film.BringToFront()
+            Dim draw As Action = Sub()
+                                     Dim t As Single = (Environment.TickCount64 - t0) / 10.0F
+                                     Using g As Graphics = Graphics.FromImage(pic)
+                                         Using b As New Drawing2D.LinearGradientBrush(New RectangleF(-1, -1, w + 2, h + 2), Color.FromArgb(20, 90, 160), Color.FromArgb(200, 90, 40), t Mod 360)
+                                             g.FillRectangle(b, 0, 0, w, h)
+                                         End Using
+                                         For i As Integer = 0 To 11
+                                             g.FillEllipse(If(i Mod 2 = 0, Brushes.Gold, Brushes.White), CSng(w / 2 + Math.Cos(t / 30 + i) * w / 3), CSng(h / 2 + Math.Sin(t / 22 + i * 2) * h / 3), 60, 60)
+                                         Next
+                                     End Using
+                                     film.Refresh()
+                                 End Sub
+            Dim run As Func(Of Integer, (Fps As Double, Kbit As Double, Video As Integer)) =
+                Function(ms)
+                    Dim pictures As Integer = 0, bytes As Long = 0, video As Integer = 0
+                    Dim count As PeerCounter = Sub(p, k, d)
+                                                   If k <> Kind.Video Then Return
+                                                   Interlocked.Add(bytes, d.Length)
+                                                   If d(4) = 1 Then Interlocked.Increment(pictures)
+                                                   If d(5) = 2 Then Interlocked.Increment(video)
+                                               End Sub
+                    Dim h1 As New PeerConnection.ReceivedEventHandler(Sub(p, k, d) count(p, k, d))
+                    AddHandler v.Peer.Received, h1
+                    Dim start As Long = Environment.TickCount64
+                    While Environment.TickCount64 - start < ms
+                        draw()
+                        Pump(5)
+                    End While
+                    RemoveHandler v.Peer.Received, h1
+                    Dim s As Double = (Environment.TickCount64 - start) / 1000.0
+                    Return (pictures / s, bytes * 8 / 1000 / s, video)
+                End Function
+            v.SetVideo(False)
+            Pump(500)
+            Dim jpeg = run(4000)
+            v.SetVideo(True)
+            PumpUntil(Function()
+                          draw()
+                          Return v.Codec <> "JPEG"
+                      End Function, "an H.264 encoder is ready")
+            Dim h264 = run(5000)
+            Save(v.Decoder, Path.Combine(folder, "moving.png"))
+            Log.Write("Moving picture " & w & "x" & h & ": JPEG " & jpeg.Fps.ToString("0.0") & " per second, " & (jpeg.Kbit / 1000).ToString("0.0") & " Mbit/s; " & v.Codec & " " & h264.Fps.ToString("0.0") & " per second, " & (h264.Kbit / 1000).ToString("0.0") & " Mbit/s")
+            If h264.Video = 0 Then Throw New Exception("No H.264 pictures arrived")
+            Pump(2500)
+            Dim worst As Integer = 0
+            Dim at As Point = film.PointToScreen(New Point(0, 0))
+            SyncLock v.Decoder.Gate
+                For y As Integer = 40 To h - 80 Step 7
+                    For x As Integer = 20 To w - 60 Step 7
+                        Dim c As Color = pic.GetPixel(x, y)
+                        Dim o As Integer = ((at.Y + y - scr.Y) * v.Decoder.Frame.Width + at.X + x - scr.X) * 4
+                        Dim d As Byte() = v.Decoder.Frame.Data
+                        worst = Math.Max(worst, Math.Max(Math.Abs(CInt(c.B) - d(o)), Math.Max(Math.Abs(CInt(c.G) - d(o + 1)), Math.Abs(CInt(c.R) - d(o + 2)))))
+                    Next
+                Next
+            End SyncLock
+            Log.Write("Largest difference once it is still: " & worst & " of 255")
+            If worst > 40 Then Throw New Exception("The picture did not become sharp again")
+            f.Controls.Remove(film)
+            film.Dispose()
+            pic.Dispose()
+            f.Bounds = old
+            Pump(300)
+        End Sub
+        Private Delegate Sub PeerCounter(p As PeerConnection, k As Byte, d As Byte())
 
         ''' <summary>With admin support installed: the helper answers over the meeting point, and shows the lock screen too.</summary>
         Private Sub CheckService(folder As String)

@@ -40,7 +40,7 @@ To find each other, the PCs exchange a few encrypted messages through an [ntfy](
 
 ## Good to know
 
-- The screen is sent as pictures of what changed. That is quick for normal work; video and games are not smooth.
+- Moving parts of the screen (video, scrolling) are sent as H.264, made by the graphics card when it can, otherwise by the processor. Still parts follow as sharp pictures. If a PC has no H.264 (Windows N without the Media Feature Pack), DeskReach uses pictures only.
 - The keyboard works by key position, so the language is the one selected on the other PC.
 - The exe is not signed, so Windows may warn the first time.
 

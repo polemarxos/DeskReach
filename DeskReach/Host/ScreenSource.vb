@@ -94,6 +94,7 @@ Namespace DeskReach
             If Not OnInputDesktop() Then Return False
             If Not _busy Then
                 _busy = True
+                Win32.timeBeginPeriod(1)          ' short waits, for an even picture rate
                 Win32.SetThreadExecutionState(&H80000003UI)       ' this PC and its screen stay on while someone is connected
             End If
             If _dib Is Nothing OrElse _dib.Width <> screen.W OrElse _dib.Height <> screen.H Then
@@ -222,6 +223,7 @@ Namespace DeskReach
                         For Each n As Integer In New List(Of Integer)(_buttonsDown)
                             Inject(Nothing, InputCodec.Button(n, False))
                         Next
+                        If _busy Then Win32.timeEndPeriod(1)
                         _busy = False
                     Else
                         Inject(item.Screen, item.Data)

@@ -168,7 +168,7 @@ Namespace DeskReach
                     Dim s As AppSettings = AppSettings.Current
                     Dim show As Action(Of String) = Sub(p) SafeBeginInvoke(Me, Sub() If Not coming AndAlso Not ct.IsCancellationRequested Then Message(StepText(p)))
                     Dim peer As PeerConnection = Await Task.Run(Function() Connector.ConnectAsync(TargetId, _me, s.Name, s.SignalServer, show, ct))
-                    Dim v As ViewerSession = Await ViewerSession.SignInAsync(peer, Function(pw, last, wait) Choose(coming, pw, last, wait), show, ct)
+                    Dim v As ViewerSession = Await ViewerSession.SignInAsync(peer, Function(pw, last, wait) Choose(coming, pw, last, wait), show, ct, AppSettings.Current.UseH264)
                     If ct.IsCancellationRequested Then
                         v.Leave()
                         Return
@@ -338,7 +338,7 @@ Namespace DeskReach
 
         Private Sub Tick()
             If _session Is Nothing Then Return
-            _status.Text = _session.PingMs & " ms" & If(_session.Peer.Via.Contains("UDP"), "  UDP", "  TCP")
+            _status.Text = _session.PingMs & " ms" & If(_session.Peer.Via.Contains("UDP"), "  UDP", "  TCP") & "  " & _session.Codec
             If Environment.TickCount64 > _hintUntil Then Hint("", 0)
         End Sub
 
@@ -378,8 +378,17 @@ Namespace DeskReach
                                                                 _quality = n
                                                                 _session?.Command("quality", n)
                                                             End Sub
+            Dim video As Boolean = AppSettings.Current.UseH264
+            Dim can As Boolean = _session IsNot Nothing AndAlso _session.CanVideo
             ShowMenu(_bView, (L("Fit the window", "Προσαρμογή στο παράθυρο"), Canvas.Fit, Sub() SetFit(True)), (L("Real size", "Πραγματικό μέγεθος"), Not Canvas.Fit, Sub() SetFit(False)), ("", False, Nothing),
-                     (L("Automatic quality", "Αυτόματη ποιότητα"), _quality = 0, q(0)), (L("Sharper", "Πιο καθαρά"), _quality = 1, q(1)), (L("Faster", "Πιο γρήγορα"), _quality = 2, q(2)))
+                     (L("Automatic quality", "Αυτόματη ποιότητα"), _quality = 0, q(0)), (L("Sharper", "Πιο καθαρά"), _quality = 1, q(1)), (L("Faster", "Πιο γρήγορα"), _quality = 2, q(2)), ("", False, Nothing),
+                     (If(can, L("Smooth video (H.264)", "Ομαλό βίντεο (H.264)"), L("Smooth video (H.264): not on this PC", "Ομαλό βίντεο (H.264): δεν γίνεται σε αυτό το PC")), video AndAlso can,
+                      Sub()
+                          If Not can Then Return
+                          AppSettings.Current.UseH264 = Not video
+                          AppSettings.Current.Save()
+                          _session?.SetVideo(Not video)
+                      End Sub))
         End Sub
 
         Private Sub SetFit(v As Boolean)

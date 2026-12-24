@@ -350,7 +350,9 @@ Namespace DeskReach
                     g("ticket") = Convert.ToBase64String(_access.NewTicket(peer.PeerId, perms, 300))
                     Await peer.WriteJsonAsync(g, ct)
                     If pendingRead Is Nothing Then pendingRead = peer.ReadJsonAsync(ct)
-                    If Json.Str(Await pendingRead, "t") <> "ready" Then Throw New InvalidDataException("Unexpected answer")
+                    Dim ready As JsonObject = Await pendingRead
+                    If Json.Str(ready, "t") <> "ready" Then Throw New InvalidDataException("Unexpected answer")
+                    s.WantsVideo = Json.Bool(ready, "h264")
                     SyncLock _gate
                         If _session IsNot Nothing Then
                             peer.Close("busy")
@@ -541,6 +543,8 @@ Namespace DeskReach
                     _wanted = CInt(Json.Int(m, "n"))
                 Case "quality"
                     _quality.Mode = CInt(Json.Int(m, "v"))
+                Case "h264"
+                    WantsVideo = Json.Bool(m, "v")
                 Case "pause"
                     _paused = Json.Bool(m, "v")
                     If Not _paused Then Interlocked.Exchange(_reset, 1)
@@ -566,6 +570,56 @@ Namespace DeskReach
         End Sub
 
         Private _restarting As Boolean
+
+        ' ---------- H.264 ----------
+
+        ''' <summary>The viewer can show H.264 and has it on.</summary>
+        Friend Property WantsVideo As Boolean
+        Private _makingVideo As Task(Of IVideoEncoder)
+        Private _videoFor As String = ""
+        Private _video As IVideoEncoder
+
+        ''' <summary>Prepares an encoder for this screen size in the background; JPEG is used until it is there.</summary>
+        Private Sub CareForVideo(w As Integer, h As Integer)
+            If _makingVideo IsNot Nothing Then
+                If Not _makingVideo.IsCompleted Then Return
+                If _makingVideo.IsCompletedSuccessfully Then _video = _makingVideo.Result Else Log.Write("No H.264 encoder", _makingVideo.Exception?.InnerException)
+                _makingVideo = Nothing
+                _encoder.Video = _video
+                If _video IsNot Nothing Then Log.Write("H.264 with " & _video.Name & If(_video.Hardware, " (graphics card)", " (processor)") & " at " & _video.Width & "x" & _video.Height)
+                TellCodec()
+            End If
+            Dim key As String = If(WantsVideo AndAlso VideoCodecs.NewEncoder IsNot Nothing, w & "x" & h, "")
+            If _video IsNot Nothing AndAlso _encoder.Video Is Nothing Then       ' it failed while encoding: not again in this session
+                DropVideo()
+                WantsVideo = False
+                TellCodec()
+                Return
+            End If
+            If key = _videoFor Then Return
+            Dim had As Boolean = _video IsNot Nothing
+            DropVideo()
+            _videoFor = key
+            If key <> "" Then
+                _makingVideo = Task.Run(Function() VideoCodecs.NewEncoder(w, h))
+            ElseIf had Then
+                _encoder.Reset()
+                TellCodec()
+            End If
+        End Sub
+
+        Private Sub DropVideo()
+            _encoder.Video = Nothing
+            _video?.Dispose()
+            _video = Nothing
+        End Sub
+
+        Private Sub TellCodec()
+            Dim o As JsonObject = Json.Msg("codec")
+            o("h264") = _video IsNot Nothing
+            o("gpu") = _video IsNot Nothing AndAlso _video.Hardware
+            Peer.SendJson(o)
+        End Sub
 
         Private Sub SendScreens(list As List(Of ScreenInfo), current As Integer)
             Dim o As JsonObject = Json.Msg("screens")
@@ -625,9 +679,9 @@ Namespace DeskReach
                     For Each kv In _acks
                         If now - kv.Value > 15000 Then _acks.TryRemove(kv.Key, 0)
                     Next
-                    Dim gap As Integer = If(now - lastChange > 2000 AndAlso now - _lastInput > 1000, 80, 33)
-                    If _current Is Nothing OrElse _paused OrElse _acks.Count >= 2 OrElse now - lastCapture < gap Then
-                        _ackEvent.WaitOne(8)
+                    Dim gap As Integer = If(now - lastChange > 2000 AndAlso now - _lastInput > 1000, 80, 32)
+                    If _current Is Nothing OrElse _paused OrElse _acks.Count >= If(_encoder.VideoActive(now), 4, 2) OrElse now - lastCapture < gap Then
+                        _ackEvent.WaitOne(4)
                         Continue While
                     End If
                     lastCapture = now
@@ -643,6 +697,8 @@ Namespace DeskReach
                         Continue While
                     End If
                     If Interlocked.Exchange(_reset, 0) = 1 Then _encoder.Reset()
+                    CareForVideo(frame.Width, frame.Height)
+                    _encoder.VideoBitrate = _quality.Bitrate(CLng(frame.Width) * frame.Height)
                     Dim parts As List(Of Byte()) = _encoder.Encode(frame, frameId + 1, _quality.Quality, now)
                     If parts.Count = 0 Then Continue While
                     frameId += 1
@@ -658,6 +714,10 @@ Namespace DeskReach
                     Peer.Close("sending the screen failed")
                 End If
             End Try
+            DropVideo()
+            If _makingVideo IsNot Nothing Then
+                Dim unused As Task = _makingVideo.ContinueWith(Sub(t) If t.IsCompletedSuccessfully Then t.Result?.Dispose())
+            End If
         End Sub
 
         Private Sub SendCursor(ByRef shape As Long, ByRef x As Integer, ByRef y As Integer, ByRef vis As Boolean)

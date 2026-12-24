@@ -30,6 +30,10 @@ Namespace DeskReach
         Public ReadOnly Property Screens As New List(Of JsonObject)
         Public Property CurrentScreen As Integer
         Public Property PingMs As Long
+        ''' <summary>This PC can show H.264.</summary>
+        Public Property CanVideo As Boolean
+        ''' <summary>"H.264 GPU", "H.264" or "JPEG": what the other PC sends moving parts with.</summary>
+        Public Property Codec As String = "JPEG"
         ''' <summary>Set when the other side said goodbye ("stopped", "restart").</summary>
         Public Property Goodbye As String = ""
 
@@ -52,7 +56,7 @@ Namespace DeskReach
         ''' Signs in on a fresh connection. credential gets (password possible, reason of the last refusal, seconds to
         ''' wait) and returns what to try, or Nothing to give up.
         ''' </summary>
-        Public Shared Async Function SignInAsync(peer As PeerConnection, credential As Func(Of Boolean, String, Integer, Task(Of Credential)), progress As Action(Of String), ct As CancellationToken) As Task(Of ViewerSession)
+        Public Shared Async Function SignInAsync(peer As PeerConnection, credential As Func(Of Boolean, String, Integer, Task(Of Credential)), progress As Action(Of String), ct As CancellationToken, Optional useVideo As Boolean = True) As Task(Of ViewerSession)
             Dim last As String = ""
             Try
                 While True
@@ -76,8 +80,13 @@ Namespace DeskReach
                         If Json.Str(r, "t") = "asking" Then progress?.Invoke("asking")
                     Loop While Json.Str(r, "t") = "asking"
                     If Json.Str(r, "t") = "granted" Then
-                        Await peer.WriteJsonAsync(Json.Msg("ready"), ct)
-                        Return New ViewerSession(peer, r)
+                        Dim v As New ViewerSession(peer, r)
+                        v.Decoder.Video = Await Task.Run(Function() VideoCodecs.TryDecoder())
+                        v.CanVideo = v.Decoder.Video IsNot Nothing
+                        Dim ready As JsonObject = Json.Msg("ready")
+                        ready("h264") = v.CanVideo AndAlso useVideo
+                        Await peer.WriteJsonAsync(ready, ct)
+                        Return v
                     End If
                     last = Json.Str(r, "why")
                     If Not Json.Bool(r, "again") Then Throw New ConnectException(last, "The other PC didn't let you in (" & last & ").")
@@ -98,7 +107,10 @@ Namespace DeskReach
         ''' <summary>Call after the events are connected.</summary>
         Public Sub Start()
             AddHandler Peer.Received, AddressOf OnReceived
-            AddHandler Peer.Closed, Sub(p, r) RaiseEvent Closed(r)
+            AddHandler Peer.Closed, Sub(p, r)
+                                        Decoder.CloseVideo()
+                                        RaiseEvent Closed(r)
+                                    End Sub
             Peer.Start()
             Task.Run(Async Function()
                          Try
@@ -116,7 +128,15 @@ Namespace DeskReach
         Private Sub OnReceived(p As PeerConnection, kind As Byte, data As Byte())
             Select Case kind
                 Case DeskReach.Kind.Video
-                    Dim u As ScreenDecoder.Update = Decoder.Apply(data)
+                    Dim u As ScreenDecoder.Update
+                    Try
+                        u = Decoder.Apply(data)
+                    Catch ex As VideoFailedException
+                        Log.Write("Asking for JPEG", ex.InnerException)
+                        CanVideo = False
+                        SetVideo(False)
+                        u = New ScreenDecoder.Update With {.FrameId = BitConverter.ToInt32(data, 0), .IsLast = data(4) = 1}
+                    End Try
                     If u.IsLast Then
                         Dim o As JsonObject = Json.Msg("ack")
                         o("f") = u.FrameId
@@ -146,6 +166,8 @@ Namespace DeskReach
                                 CurrentScreen = CInt(Json.Int(m, "n"))
                             End SyncLock
                             RaiseEvent Notice(m)
+                        Case "codec"
+                            Codec = If(Json.Bool(m, "h264"), If(Json.Bool(m, "gpu"), "H.264 GPU", "H.264"), "JPEG")
                         Case "comp"
                             CompanionPresent = Json.Bool(m, "v")
                             RaiseEvent Notice(m)
@@ -165,6 +187,12 @@ Namespace DeskReach
         Public Sub Command(name As String, Optional number As Integer = 0, Optional field As String = "v")
             Dim o As JsonObject = Json.Msg(name)
             o(field) = number
+            Peer.SendJson(o)
+        End Sub
+
+        Public Sub SetVideo(v As Boolean)
+            Dim o As JsonObject = Json.Msg("h264")
+            o("v") = v
             Peer.SendJson(o)
         End Sub
 

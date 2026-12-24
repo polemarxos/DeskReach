@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+- Smooth video with H.264, on the graphics card when possible; still parts and text stay sharp
+- View menu: turn H.264 on or off; the toolbar shows what is in use
+
 ## 1.0.0
 - First version: see and control another Windows PC, straight from one PC to the other
 - Allow button on the other PC, or an optional permanent password

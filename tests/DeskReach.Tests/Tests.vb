@@ -331,3 +331,171 @@ Public Class CodecTests
         Assert.True(q.Quality <= 42)
     End Sub
 End Class
+
+''' <summary>Stands in for the Windows codecs: keeps the picture as it is, and can lag one picture behind.</summary>
+Public Class RawCodec
+    Implements IVideoEncoder, IVideoDecoder
+    Private ReadOnly _w, _h, _lag As Integer
+    Private ReadOnly _held As New Queue(Of (FrameId As Integer, Picture As Nv12Picture))
+    Public Shared Encoded As Integer
+    Public Broken As Boolean
+    Public Sub New(w As Integer, h As Integer, Optional lag As Integer = 0)
+        _w = w : _h = h : _lag = lag
+    End Sub
+    Public ReadOnly Property Width As Integer Implements IVideoEncoder.Width
+        Get
+            Return _w
+        End Get
+    End Property
+    Public ReadOnly Property Height As Integer Implements IVideoEncoder.Height
+        Get
+            Return _h
+        End Get
+    End Property
+    Public ReadOnly Property Hardware As Boolean = False Implements IVideoEncoder.Hardware
+    Public ReadOnly Property Name As String = "raw" Implements IVideoEncoder.Name
+    Public Function Encode(p As Nv12Picture, id As Integer, rate As Integer) As List(Of (FrameId As Integer, Data As Byte())) Implements IVideoEncoder.Encode
+        If Broken Then Throw New Exception("broken")
+        Interlocked.Increment(Encoded)
+        Return New List(Of (FrameId As Integer, Data As Byte())) From {(id, CType(p.Data.Clone(), Byte()))}
+    End Function
+    Public Function Decode(d As Byte(), id As Integer) As List(Of (FrameId As Integer, Picture As Nv12Picture)) Implements IVideoDecoder.Decode
+        If Broken Then Throw New Exception("broken")
+        _held.Enqueue((id, New Nv12Picture(_w, _h, data:=d)))
+        Dim r As New List(Of (FrameId As Integer, Picture As Nv12Picture))
+        If _held.Count > _lag Then r.Add(_held.Dequeue())
+        Return r
+    End Function
+    Public Sub Dispose() Implements IDisposable.Dispose
+    End Sub
+End Class
+
+Public Class VideoTests
+    Inherits Setup
+
+    Private Shared Function Worst(a As RawFrame, b As RawFrame) As Integer
+        Dim w = 0
+        For i = 0 To a.Data.Length - 1
+            If (i And 3) <> 3 Then w = Math.Max(w, Math.Abs(CInt(a.Data(i)) - b.Data(i)))
+        Next
+        Return w
+    End Function
+
+    Private Shared Sub Paint(f As RawFrame, n As Integer)
+        For y = 0 To f.Height - 1
+            For x = 0 To f.Width - 1
+                Dim o = (y * f.Width + x) * 4
+                f.Data(o) = CByte((x \ 8 + n * 9) And 255) : f.Data(o + 1) = CByte((y \ 8 + n * 5) And 255) : f.Data(o + 2) = CByte((x \ 16 + y \ 16) And 255) : f.Data(o + 3) = 255
+            Next
+        Next
+    End Sub
+
+    <Fact>
+    Public Sub ColoursSurviveTheConversion()
+        Dim f As New RawFrame(), g As New RawFrame()
+        f.Resize(131, 67) : g.Resize(131, 67)            ' odd sizes too
+        For Each c In {(0, 0, 0), (255, 255, 255), (255, 0, 0), (0, 255, 0), (0, 0, 255), (30, 160, 220)}
+            For i = 0 To f.Data.Length - 1 Step 4
+                f.Data(i) = CByte(c.Item1) : f.Data(i + 1) = CByte(c.Item2) : f.Data(i + 2) = CByte(c.Item3) : f.Data(i + 3) = 255
+            Next
+            Dim p As New Nv12Picture(131, 67)
+            p.FromBgra(f, 0, 0, 131, 67)
+            p.ToBgra(g, 0, 0, 131, 67)
+            Assert.InRange(Worst(f, g), 0, 3)
+        Next
+    End Sub
+
+    <Theory>
+    <InlineData(0)>
+    <InlineData(1)>
+    Public Sub MovingPartsUseVideoAndStillPartsBecomeSharp(lag As Integer)
+        Dim f As New RawFrame()
+        f.Resize(1001, 701)
+        Dim enc As New ScreenEncoder() With {.Video = New RawCodec(1001, 701)}
+        Dim dec As New ScreenDecoder() With {.Video = New RawCodec(1001, 701, lag)}
+        Dim t As Long = 1000, id = 0
+        For n = 1 To 10
+            Paint(f, n)
+            id += 1
+            Dim parts = enc.Encode(f, id, 60, t)
+            Assert.All(parts, Sub(m) Assert.Equal(2, CInt(m(5))))
+            Assert.Equal(1, CInt(parts.Last()(4)))
+            For Each m In parts
+                dec.Apply(m)
+            Next
+            t += 33
+        Next
+        t += 400
+        While enc.HasRoughTiles
+            id += 1
+            For Each m In enc.Encode(f, id, 60, t)
+                Assert.NotEqual(2, CInt(m(5)))
+                dec.Apply(m)
+            Next
+            t += 33
+        End While
+        Assert.InRange(Worst(f, dec.Frame), 0, 12)
+        ' half of the screen moves on: the late picture of a lagging decoder must not cover the sharp half
+        For y = 0 To 319
+            For x = 0 To 1000
+                f.Data((y * 1001 + x) * 4) = 200
+            Next
+        Next
+        id += 1
+        For Each m In enc.Encode(f, id, 60, t)
+            dec.Apply(m)
+        Next
+        For y = 330 To 700 Step 5
+            For x = 0 To 1000 Step 5
+                Dim o = (y * 1001 + x) * 4
+                Assert.InRange(Math.Abs(CInt(f.Data(o)) - dec.Frame.Data(o)), 0, 12)
+            Next
+        Next
+    End Sub
+
+    <Fact>
+    Public Sub BrokenEncoderFallsBackInTheSamePicture()
+        Dim f As New RawFrame()
+        f.Resize(640, 400)
+        Paint(f, 1)
+        Dim enc As New ScreenEncoder() With {.Video = New RawCodec(640, 400) With {.Broken = True}}
+        Dim dec As New ScreenDecoder()
+        For Each m In enc.Encode(f, 1, 80, 1000)
+            dec.Apply(m)
+        Next
+        Assert.Null(enc.Video)
+        Assert.InRange(Worst(f, dec.Frame), 0, 25)
+    End Sub
+
+    <Theory>
+    <InlineData(False)>
+    <InlineData(True)>
+    Public Async Function WholeConnection(brokenDecoder As Boolean) As Task
+        VideoCodecs.NewEncoder = Function(w, h) New RawCodec(w, h)
+        VideoCodecs.NewDecoder = Function() New RawCodec(640, 400) With {.Broken = brokenDecoder}
+        Try
+            Using r As New Rig()
+                Dim v = Await r.Connect(New Credential())
+                v.Start()
+                Await Rig.Until(Function() v.Codec = "H.264")
+                RawCodec.Encoded = 0
+                For n = 1 To 30
+                    r.Screen.Fill(CByte(n * 5), 90, CByte(200 - n))
+                    Await Task.Delay(40)
+                Next
+                Assert.True(RawCodec.Encoded > 0)
+                If brokenDecoder Then Await Rig.Until(Function() v.Codec = "JPEG")
+                Await Rig.Until(Function()
+                                    SyncLock v.Decoder.Gate
+                                        Dim d = v.Decoder.Frame.Data
+                                        Return Math.Abs(CInt(d(0)) - 150) < 4 AndAlso Math.Abs(CInt(d(2)) - 170) < 4
+                                    End SyncLock
+                                End Function)
+                Assert.False(v.Peer.IsClosed)
+            End Using
+        Finally
+            VideoCodecs.NewEncoder = Nothing
+            VideoCodecs.NewDecoder = Nothing
+        End Try
+    End Function
+End Class

@@ -25,6 +25,8 @@ Namespace DeskReach
         Public Property CloseToTray As Boolean = True
         Public Property CheckUpdates As Boolean = True
         Public Property SyncClipboard As Boolean = True
+        ''' <summary>Moving parts of the other PC's screen come as H.264.</summary>
+        Public Property UseH264 As Boolean = True
         Public Property Recent As New List(Of SavedPc)
 
         Private Shared _current As AppSettings
