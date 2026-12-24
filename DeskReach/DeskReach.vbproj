@@ -34,6 +34,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="android-qr.png" LogicalName="android-qr.png" />
   </ItemGroup>
 
 </Project>

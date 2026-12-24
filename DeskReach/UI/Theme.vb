@@ -89,6 +89,7 @@ Namespace DeskReach
         Public Const IcoBack As String = ChrW(&HE72B)
         Public Const IcoHome As String = ChrW(&HE80F)
         Public Const IcoRecent As String = ChrW(&HE7C4)
+        Public Const IcoPhone As String = ChrW(&HE8EA)
         Public Const IcoShield As String = ChrW(&HEA18)
         Public Const IcoVolume As String = ChrW(&HE767)
         Public Const IcoMute As String = ChrW(&HE74F)

@@ -258,4 +258,27 @@ Namespace DeskReach
         End Sub
     End Class
 
+    ''' <summary>Where to get DeskReach for Android.</summary>
+    Public Class AndroidDialog
+        Inherits DialogBase
+
+        Public Sub New()
+            MyBase.New(L("DeskReach for Android", "DeskReach για Android"), 470, 480)
+            Place(New Label() With {.AutoSize = False, .Size = New Size(ContentWidth, 66), .ForeColor = Theme.Muted,
+                                    .Text = L("Help a PC from your phone, or let someone help you on your phone. Point the phone's camera at the picture to open the download page.",
+                                              "Βοηθάς ένα PC από το κινητό σου ή σε βοηθούν στο κινητό. Στόχευσε την εικόνα με την κάμερα του κινητού για να ανοίξει η σελίδα λήψης.")}, 0, 0)
+            Using s As IO.Stream = GetType(AndroidDialog).Assembly.GetManifestResourceStream("android-qr.png")
+                Using b As New Bitmap(s)
+                    Place(New PictureBox() With {.Image = New Bitmap(b), .SizeMode = PictureBoxSizeMode.Zoom, .Size = New Size(250, 250), .AccessibleName = "QR"}, (ContentWidth - 250) \ 2, 78)
+                End Using
+            End Using
+            Dim close_ As FlatButton = AddButton(L("Close", "Κλείσιμο"), ButtonStyle.Primary)
+            AddHandler close_.Click, Sub() Close()
+            Dim open As FlatButton = AddButton(L("Open the page here", "Άνοιγμα σελίδας εδώ"), ButtonStyle.Ghost, 180)
+            AddHandler open.Click, Sub() Process.Start(New ProcessStartInfo(L("https://polemarxos.github.io/en/app/deskreach-android/", "https://polemarxos.github.io/app/deskreach-android/")) With {.UseShellExecute = True})
+            KeyPreview = True
+            AddHandler KeyDown, Sub(o, e) If e.KeyCode = Keys.Escape Then Close()
+        End Sub
+    End Class
+
 End Namespace

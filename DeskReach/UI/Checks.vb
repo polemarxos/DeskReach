@@ -429,6 +429,9 @@ Namespace DeskReach
                 Using f As New SetPasswordDialog(True)
                     Save(f, d, "06-set-password")
                 End Using
+                Using f As New AndroidDialog()
+                    Save(f, d, "12-android")
+                End Using
                 Using f As New SettingsDialog(False)
                     Save(f, d, "07-settings")
                 End Using

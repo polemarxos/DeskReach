@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.2.0
+- The Windows app shows where to get DeskReach for Android, with a QR code
 - Addresses are now 8 digits, like 1234 5678 (older test versions can't connect to this one)
 - The key of each device is remembered after the first connection, so nobody else can answer for its number
 - DeskReach for Android: help a PC or another phone from your phone, or let someone help you on your phone

@@ -160,7 +160,14 @@ Namespace DeskReach
             _connect.Location = New Point(258, 84) : other.Controls.Add(_connect)
             _note.Bounds = New Rectangle(22, 128, 356, 34) : other.Controls.Add(_note)
             Put(other, Theme.MakeLabel(L("Recent", "Πρόσφατα"), font:=Theme.UiBold), 22, 168)
-            _list.Bounds = New Rectangle(14, 194, 372, 224) : other.Controls.Add(_list)
+            _list.Bounds = New Rectangle(14, 194, 372, 178) : other.Controls.Add(_list)
+            Dim android As New FlatButton() With {.Glyph = Theme.IcoPhone, .Text = L("Also available for Android", "Υπάρχει και για Android"), .Kind = ButtonStyle.Ghost, .Bounds = New Rectangle(14, 382, 372, 36)}
+            AddHandler android.Click, Sub()
+                                          Using d As New AndroidDialog()
+                                              d.ShowDialog(Me)
+                                          End Using
+                                      End Sub
+            other.Controls.Add(android)
             AddHandler _connect.Click, Sub() ConnectTo(_target.Text)
             AddHandler _target.KeyDown, Sub(s, e)
                                             If e.KeyCode <> Keys.Enter Then Return
