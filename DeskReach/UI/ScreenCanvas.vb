@@ -242,6 +242,8 @@ Namespace DeskReach
             If h IsNot Nothing Then h.Handled = CanControl
         End Sub
         Protected Overrides Sub WndProc(ByRef m As Message)
+            ' Alt and F10 belong to the other PC: they must not open this window's own menu
+            If CanControl AndAlso m.Msg >= &H104 AndAlso m.Msg <= &H107 Then Return
             If m.Msg = &H20E Then        ' sideways wheel
                 Send(InputCodec.Wheel(CShort((m.WParam.ToInt64() >> 16) And &HFFFF) , True))
                 m.Result = IntPtr.Zero
